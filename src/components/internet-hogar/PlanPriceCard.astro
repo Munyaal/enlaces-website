@@ -1,11 +1,16 @@
 ---
 import { Icon } from "astro-icon/components";
 import CTAButton from "../ui/CTAButton.astro";
-import type { HogarPlan } from "../../data/internet-hogar/plans";
-import { PLAN_CTA } from "../../data/internet-hogar/plans";
+import type {
+  HogarPlan,
+  PlanTechnologyGroup,
+} from "../../data/internet-hogar/plans";
+import { PLAN_CTA, planCtaHref } from "../../data/internet-hogar/plans";
 
 interface Props {
   plan: HogarPlan;
+  /** Grupo de tecnología al que pertenece el plan (aporta `label` al CTA). */
+  tecnologia: PlanTechnologyGroup;
   /** Icono que ilustra la tecnología (`wifi` / `broadcast-tower`). */
   icon: string;
   /** `true` cuando el plan es el destacado de su tecnología. */
@@ -14,7 +19,8 @@ interface Props {
   reveal?: boolean;
 }
 
-const { plan, icon, destacado = false, reveal = false } = Astro.props;
+const { plan, tecnologia, icon, destacado = false, reveal = false } =
+  Astro.props;
 
 const cardClasses = [
   "relative flex w-full flex-col rounded-3xl p-5 pt-8 text-center shadow-2xl sm:p-6 sm:pt-9",
@@ -111,7 +117,14 @@ const badgeNameClasses = destacado ? "font-bold" : "text-primary font-bold";
   <p class:list={installClasses}>Instalación {plan.instalacion}</p>
 
   <div class="mt-4 md:mt-auto md:pt-4">
-    <CTAButton as="a" href={PLAN_CTA.href} variant="orange" size="sm">
+    <CTAButton
+      as="a"
+      href={planCtaHref(plan, tecnologia)}
+      variant="orange"
+      size="sm"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
       {PLAN_CTA.label}
     </CTAButton>
   </div>

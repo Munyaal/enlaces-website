@@ -11,6 +11,8 @@
  */
 
 /** Tecnologías disponibles para el servicio de Internet en el hogar. */
+import { SITE } from "../site";
+
 export type PlanTechnology = "fibra" | "inalambrico";
 
 /** Un plan concreto de una tecnología. */
@@ -135,8 +137,31 @@ export const TECNOLOGIAS: PlanTechnologyGroup[] = [
   },
 ];
 
-/** Destino del CTA "Quiero Contratar" de cada tarjeta. */
+/** Etiqueta del CTA "Quiero Contratar" de cada tarjeta. */
 export const PLAN_CTA = {
   label: "Quiero Contratar",
-  href: "/contacto",
 } as const;
+
+/**
+ * Nombre completo del plan (etiqueta + nombre), p. ej. "PLAN CONECTA" o
+ * "CONECTA ANTENA". La etiqueta es el prefijo inconsistente del tarifario
+ * real, así que se muestra junto al nombre en lugar de reescribirlo.
+ */
+const nombreCompleto = (plan: HogarPlan): string =>
+  `${plan.etiqueta} ${plan.nombre}`.trim();
+
+/**
+ * Destino de WhatsApp del CTA "Quiero Contratar" de cada tarjeta.
+ *
+ * Apunta a `SITE.whatsapp` (el número comercial `984 184 5726`) y precarga
+ * un mensaje con la tecnología y el plan elegidos, para que el asesor sepa
+ * de antemano qué contratación le interesa al usuario sin tener que
+ * preguntarlo. Antes apuntaba a `/contacto`, que no identificaba el plan.
+ */
+export const planCtaHref = (
+  plan: HogarPlan,
+  tecnologia: PlanTechnologyGroup,
+): string =>
+  `${SITE.whatsapp}?text=${encodeURIComponent(
+    `Hola, me interesa contratar ${nombreCompleto(plan)} de ${plan.megas} Megas de Internet ${tecnologia.label}.`,
+  )}`;

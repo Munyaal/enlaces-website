@@ -57,6 +57,7 @@ const ICONOS: Record<PlanTechnology, string> = {
             {tecnologia.planes.map((plan) => (
               <PlanPriceCard
                 plan={plan}
+                tecnologia={tecnologia}
                 icon={ICONOS[tecnologia.id]}
                 destacado={plan.destacado ?? false}
                 reveal
