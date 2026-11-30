@@ -1,0 +1,100 @@
+---
+/**
+ * Página de solicitud de cobertura (`/solicitar-cobertura`).
+ *
+ * Es la entrada del flujo de conversión: el usuario elige su paquete, ubica
+ * su domicilio y deja nombre + WhatsApp; el envío abre WhatsApp con el
+ * mensaje ya armado y, cuando el CRM esté activo, registra el lead en
+ * paralelo (ver `SolicitudWizard` y `src/utils/lead-sinks.ts`).
+ *
+ * Layout: hero → franja de zonas + WhatsApp → wizard full width (ancho del
+ * `Container`, contenido centrado a `max-w-5xl`). El wizard es la tarea
+ * principal; la franja informa y ofrece una salida por WhatsApp para quien
+ * no ve su zona.
+ */
+import { Icon } from "astro-icon/components";
+import Layout from "../layouts/Layout.astro";
+import PageHero from "../components/ui/PageHero.astro";
+import Container from "../components/ui/Container.astro";
+import SolicitudWizard from "../components/solicitud/SolicitudWizard.astro";
+import coberturaBg from "../assets/images/blog/blog-enlaces-playa.jpg";
+import { SITE } from "../data/site";
+
+const title =
+  "Solicita tu cobertura de Internet | Playa del Carmen, Tulum y Riviera Maya | Enlaces Playa";
+const description =
+  "Elige tu paquete, ubica tu domicilio y déjanos tu WhatsApp. Verificamos cobertura y viabilidad y te contactamos.";
+const keywords =
+  "solicitar internet, contratar internet playa del carmen, cobertura internet tulum, internet hogar riviera maya, contratar fibra óptica";
+
+const ZONAS = ["Playa del Carmen", "Tulum", "Puerto Morelos"];
+---
+
+<Layout title={title} description={description} keywords={keywords}>
+  <PageHero
+    scope="solicitud-hero"
+    image={coberturaBg}
+    priority
+    size="compact"
+    overlayClass="bg-secondary/50"
+    descriptionClass="paragraph-md mx-auto mt-5 max-w-5xl text-pretty text-light/90"
+  >
+    Solicita tu <span class="text-primary">Internet</span> en tres pasos
+    <Fragment slot="description">
+      Elige tu paquete, ubica tu domicilio y déjanos tu WhatsApp. Verificamos
+      cobertura y viabilidad y te contactamos para confirmar.
+    </Fragment>
+  </PageHero>
+
+  <section
+    id="solicitud"
+    aria-label="Solicitud de cobertura"
+    data-reveal-scope="solicitud"
+    class="relative bg-secondary"
+  >
+    <div class="border-b border-white/10">
+      <div
+        class="mx-auto flex w-full max-w-7xl flex-col gap-3 px-6 py-5 sm:flex-row sm:items-center sm:justify-between"
+        data-reveal
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="paragraph-sm font-semibold text-light">
+            Zonas con cobertura
+          </span>
+          <ul class="flex flex-wrap gap-2">
+            {
+              ZONAS.map((zona) => (
+                <li
+                  class="paragraph-xs inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 font-medium text-light"
+                >
+                  <Icon name="map-pin" class="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                  {zona}
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+
+        <a
+          href={SITE.whatsapp}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 self-start rounded-full border border-white/10 bg-white/5 px-4 py-2 paragraph-sm font-semibold text-light transition-colors duration-200 hover:border-accent/50 sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <Icon name="brand-whatsapp" class="h-5 w-5 text-accent" aria-hidden="true" />
+          ¿No ves tu zona? Escríbenos
+        </a>
+      </div>
+    </div>
+
+    <Container>
+      <SolicitudWizard />
+    </Container>
+  </section>
+</Layout>
+
+<script>
+  import { revealSection } from "../utils/reveal";
+
+  revealSection("solicitud");
+</script>

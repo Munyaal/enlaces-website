@@ -9,9 +9,9 @@
  * compite con el formulario ni con la primera lectura de los canales de
  * contacto.
  *
- * La URL del embed se construye en `buildMapEmbedSrc()` (data/contact) y
- * no se escribe inline, de modo que la API key —cuando exista— nunca
- * quede expuesta en el markup de cada página.
+ * La URL del embed se construye en `data/maps.ts` (`buildMapEmbedSrc`) y se
+ * consume aquí ya resuelta (`OFICINAS_MAP_SRC`), de modo que la API key
+ * —cuando exista— nunca quede expuesta en el markup de cada página.
  *
  * La sección va a sangre: sin `Container` ni card, para que el mapa
  * ocupe todo el ancho del viewport sin gutters. El encabezado sí conserva
@@ -19,9 +19,9 @@
  * mapa queda a sangre.
  */
 import SectionHeading from "../ui/SectionHeading.astro";
-import { buildMapEmbedSrc } from "../../data/contact";
+import { OFICINAS_MAP_SRC } from "../../data/contact";
 
-const mapSrc = buildMapEmbedSrc();
+const mapSrc = OFICINAS_MAP_SRC;
 ---
 
 <section

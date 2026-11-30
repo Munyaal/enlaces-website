@@ -25,11 +25,17 @@
  *   - titleId:          id opcional del `<h1>`.
  *   - overlayClass:     color del overlay (default `bg-secondary/65`).
  *   - descriptionClass: tipografía/medidas del párrafo descriptivo.
+ *   - size:             alto del hero. `default` es el estándar de las
+ *                       páginas internas; `compact` lo reduce ~20% para
+ *                       páginas de conversión (p. ej. `/solicitar-cobertura`)
+ *                       donde el formulario no debe quedar tan abajo.
  *   - class:            clases extra para el `<header>`.
  *
  * Slots: default va dentro del `<h1>`; `description` es el párrafo.
  */
 import { Image } from "astro:assets";
+
+type HeroSize = "default" | "compact";
 
 interface Props {
   scope: string;
@@ -39,6 +45,7 @@ interface Props {
   titleId?: string;
   overlayClass?: string;
   descriptionClass?: string;
+  size?: HeroSize;
   class?: string;
 }
 
@@ -50,11 +57,19 @@ const {
   titleId,
   overlayClass = "bg-secondary/65",
   descriptionClass = "mx-auto mt-5 max-w-3xl text-pretty text-light/90",
+  size = "default",
   class: className = "",
 } = Astro.props;
 
+/** Alto del hero según el tamaño elegido (móvil / tablet / desktop). */
+const SIZE: Record<HeroSize, string> = {
+  default: "min-h-[560px] sm:min-h-[600px] lg:min-h-[560px]",
+  compact: "min-h-[420px] sm:min-h-[480px] lg:min-h-[460px]",
+};
+
 const headerClasses = [
-  "relative isolate flex w-full flex-col min-h-[560px] overflow-hidden bg-secondary sm:min-h-[600px] lg:min-h-[560px]",
+  "relative isolate flex w-full flex-col overflow-hidden bg-secondary",
+  SIZE[size],
   className,
 ]
   .filter(Boolean)

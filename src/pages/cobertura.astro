@@ -15,19 +15,19 @@ const zonas = [
     lugar: "Playa del Carmen",
     descripcion:
       "Cobertura en zonas residenciales y comerciales de Playa del Carmen.",
-    href: "/cobertura/playa-del-carmen",
+    href: "/solicitar-cobertura?zona=playa-del-carmen",
   },
   {
     lugar: "Tulum",
     descripcion:
       "Cobertura en el centro de Tulum, la zona hotelera y comunidades cercanas.",
-    href: "/cobertura/tulum",
+    href: "/solicitar-cobertura?zona=tulum",
   },
   {
     lugar: "Puerto Morelos",
     descripcion:
       "Cobertura en Puerto Morelos y sus alrededores.",
-    href: "/cobertura/puerto-morelos",
+    href: "/solicitar-cobertura?zona=puerto-morelos",
   },
 ];
 ---
@@ -68,7 +68,7 @@ const zonas = [
                 href={zona.href}
                 class="mt-4 inline-flex items-center justify-center rounded-full bg-accent bg-accent-grad-t px-4 py-2 text-sm font-bold text-dark shadow-sm transition-transform motion-safe:hover:scale-[1.03]"
               >
-                Ver detalle
+                Solicitar cobertura
               </a>
             </li>
           ))
@@ -91,10 +91,10 @@ const zonas = [
         cobertura de manera continua.
       </p>
       <a
-        href="/contacto"
+        href="/solicitar-cobertura"
         class="mt-4 inline-flex items-center justify-center rounded-full border border-light/40 px-6 py-3 text-base font-semibold text-light transition-colors hover:border-light/70 hover:bg-light/10"
       >
-        Consultar cobertura
+        Solicitar cobertura
       </a>
     </section>
   </Container>

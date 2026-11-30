@@ -1,0 +1,162 @@
+---
+/**
+ * PlanCardBody.astro
+ *
+ * Cuerpo visual de una tarjeta de plan: badge del nombre, icono de
+ * tecnología, megas (con contador animado), caja de precio e instalación.
+ * Lo comparten `PlanPriceCard` (página de internet hogar, tono claro) y el
+ * wizard de solicitud (tono oscuro). No incluye el contenedor ni el CTA:
+ * cada consumidor decide si es un `<article>` con CTA o un `<label>`
+ * seleccionable.
+ *
+ * `tone` solo cambia los colores; `compact` reduce tamaños y espaciados para
+ * contextos de espacio acotado (el paso de planes del wizard). La estructura,
+ * la tipografía y el contador de megas (`data-megas-count`) son idénticos en
+ * ambos contextos para que el estilo y la animación no puedan divergir. El
+ * contador respeta `prefers-reduced-motion` (lo gestiona `countMegasIn`).
+ */
+import { Icon } from "astro-icon/components";
+
+interface Props {
+  etiqueta: string;
+  nombre: string;
+  megas: number;
+  prontoPago: string;
+  precioRegular: string;
+  instalacion: string;
+  icon: string;
+  destacado?: boolean;
+  tone?: "light" | "dark";
+  compact?: boolean;
+}
+
+const {
+  etiqueta,
+  nombre,
+  megas,
+  prontoPago,
+  precioRegular,
+  instalacion,
+  icon,
+  destacado = false,
+  tone = "light",
+  compact = false,
+} = Astro.props;
+
+const oscuro = tone === "dark";
+
+const badgeClases = oscuro
+  ? destacado
+    ? "bg-primary"
+    : "bg-white/10"
+  : destacado
+    ? "bg-primary"
+    : "bg-secondary";
+
+const etiquetaClases = oscuro
+  ? destacado
+    ? "text-secondary"
+    : "text-light/80"
+  : "text-white";
+
+const nombreClases = oscuro
+  ? destacado
+    ? "text-secondary font-bold"
+    : "text-primary font-bold"
+  : destacado
+    ? "font-bold"
+    : "text-primary font-bold";
+
+const iconClasses = compact ? "h-8 w-8" : "h-10 w-10";
+const iconWrapperClasses = compact
+  ? "mx-auto mb-2 flex items-center justify-center text-primary"
+  : "mx-auto mb-4 flex items-center justify-center text-primary";
+
+const megasClases = [
+  "font-display leading-none font-bold",
+  compact ? "text-[2.75rem] sm:text-[3.25rem]" : oscuro ? "text-[4rem] sm:text-[5rem]" : "text-[4rem] sm:text-[6rem]",
+  oscuro || destacado ? "text-light" : "text-secondary",
+];
+
+const megasLabelClases = [
+  "paragraph-xs font-bold uppercase tracking-[0.2em]",
+  oscuro || destacado ? "text-light/80" : "text-secondary/80",
+];
+
+const priceBoxClases = [
+  "rounded-2xl",
+  compact ? "mt-3 px-3 py-3" : "mt-4 px-4 py-4",
+  oscuro
+    ? destacado
+      ? "bg-white/10"
+      : "bg-white/5"
+    : destacado
+      ? "bg-light/10"
+      : "bg-line/50",
+];
+
+const priceLabelClases = oscuro
+  ? "paragraph-sm font-semibold text-light/80"
+  : `paragraph-sm font-semibold ${destacado ? "text-light/90" : "text-secondary"}`;
+
+const priceValueClases = [
+  "mt-1 font-display leading-none font-bold",
+  compact ? "text-[1.75rem] sm:text-[2rem]" : "text-[2.5rem] sm:text-[3rem]",
+  oscuro || destacado ? "text-light" : "text-dark",
+];
+
+const regularClases = [
+  "paragraph-xs line-through",
+  compact ? "mt-2" : "mt-3",
+  oscuro ? "text-light/60" : destacado ? "text-light/70" : "text-secondary/70",
+];
+
+const installClases = [
+  "paragraph-md font-semibold",
+  compact ? "mt-2" : "mt-3",
+  oscuro || destacado ? "text-light" : "text-secondary",
+];
+---
+
+<p
+  class:list={[
+    badgeClases,
+    "absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1.5 paragraph-xs font-medium uppercase tracking-[0.18em]",
+  ]}
+>
+  <span class={etiquetaClases}>{etiqueta}</span>
+  <span class={nombreClases}> {nombre}</span>
+</p>
+
+<div
+  class={iconWrapperClasses}
+  aria-hidden="true"
+  data-plan-icon={destacado ? "" : undefined}
+>
+  <Icon name={icon} class={iconClasses} />
+</div>
+
+{/* Valor accesible (no se anima) + número animado (aria-hidden). */}
+<span class="sr-only">{megas} megas</span>
+
+<p class:list={megasClases}>
+  <span aria-hidden="true" data-megas-count data-megas-value={megas}>
+    {megas}
+  </span>
+</p>
+
+<p class:list={megasLabelClases}>Megas</p>
+
+<div class:list={priceBoxClases}>
+  <p class:list={priceLabelClases}>Pronto Pago</p>
+  <p class:list={priceValueClases}>{prontoPago}</p>
+  <hr
+    aria-hidden="true"
+    class="mx-auto mt-3 h-0.5 w-16 border-0 bg-accent-grad-radial"
+  />
+  <p class:list={regularClases}>
+    Precio Regular <s>{precioRegular}</s>
+  </p>
+</div>
+
+<p class:list={installClases}>Instalación {instalacion}</p>

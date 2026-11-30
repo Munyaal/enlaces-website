@@ -1,49 +1,48 @@
 ---
 /**
- * Formulario de consulta de cobertura por código postal.
+ * CTA de la home hacia la solicitud de cobertura.
  *
- * La navegación a `/cobertura` con `cp` como query es intencional: evita
- * backend y mantiene el flujo actual. El formulario no lleva
- * `data-reveal` para que ningún control quede invisible mientras la
- * sección espera su entrada al viewport.
+ * Antes era un formulario que mandaba `cp` por GET a `/cobertura` (un
+ * callejón sin salida: la página ignoraba el parámetro). Ahora enlaza al
+ * flujo real de solicitud (`/solicitar-cobertura`), donde el usuario ubica
+ * su domicilio, elige un paquete y deja su WhatsApp.
+ *
+ * Se conserva la píldora y el icono para no cambiar el ancla visual de la
+ * sección; el círculo con flecha replica el lenguaje de `PhoneCTAButton` y
+ * `CTAButton`. No lleva `data-reveal` (igual que el formulario original)
+ * para que el CTA principal nunca quede invisible.
  */
 import IconMapPin from "../../../icons/map-pin.svg";
-import Button from "../../ui/Button.astro";
+import IconArrowRight from "../../../icons/arrow-right.svg";
 
-const COVERAGE_CTA = {
-  label: "Consultar cobertura",
-  href: "/cobertura",
-};
+const HREF = "/solicitar-cobertura";
 ---
 
-<form
-  action={COVERAGE_CTA.href}
-  method="get"
-  class="mx-auto mt-8 flex w-full max-w-2xl flex-col items-stretch gap-3 rounded-2xl bg-light p-3 shadow-md transition-transform motion-safe:hover:scale-[1.02] focus-within:ring-2 focus-within:ring-accent sm:mt-10 sm:flex-row sm:items-center sm:gap-2 sm:rounded-full sm:p-1.5 md:gap-4"
-  aria-label="Consulta de cobertura por código postal"
+<a
+  href={HREF}
+  class="group mx-auto mt-8 flex w-full max-w-2xl items-center justify-between gap-4 rounded-2xl bg-light p-3 shadow-md transition-transform duration-200 motion-safe:hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:mt-10 sm:rounded-full sm:p-1.5"
 >
-  <span
-    aria-hidden="true"
-    class="hidden shrink-0 items-center justify-center pl-3 text-primary sm:flex sm:h-10 sm:w-10"
-  >
-    <IconMapPin class="h-9 w-9" />
+  <span class="flex items-center gap-3 pl-2 sm:pl-3">
+    <span
+      aria-hidden="true"
+      class="flex h-10 w-10 shrink-0 items-center justify-center text-primary"
+    >
+      <IconMapPin class="h-9 w-9" />
+    </span>
+    <span class="text-left">
+      <span class="block paragraph-md font-semibold text-secondary">
+        Consultar cobertura
+      </span>
+      <span class="hidden paragraph-xs text-secondary/70 sm:block">
+        Ingresa tu domicilio y elige tu paquete
+      </span>
+    </span>
   </span>
 
-  <label for="postal-code" class="sr-only"> Código postal </label>
-  <input
-    id="postal-code"
-    name="cp"
-    type="text"
-    inputmode="numeric"
-    pattern="[0-9]{4,5}"
-    maxlength="5"
-    placeholder="Ingresa tu código postal"
-    required
-    autocomplete="postal-code"
-    class="block w-full bg-transparent px-4 py-3 paragraph-md text-secondary placeholder-gray-400 focus:outline-none sm:px-3 sm:py-2"
-  />
-
-  <Button as="button" type="submit" class="w-full sm:w-auto">
-    {COVERAGE_CTA.label}
-  </Button>
-</form>
+  <span
+    aria-hidden="true"
+    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-light transition-colors duration-200 group-hover:bg-light group-hover:text-primary sm:h-12 sm:w-12"
+  >
+    <IconArrowRight class="h-6 w-6" />
+  </span>
+</a>

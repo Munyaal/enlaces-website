@@ -1,0 +1,1289 @@
+---
+/**
+ * SolicitudWizard.astro
+ *
+ * Asistente de solicitud de cobertura en tres pasos (paquete → ubicación →
+ * datos). Es un formulario client-side que termina abriendo WhatsApp con el
+ * mensaje ya armado y, cuando el CRM esté activo, hace un `POST` en paralelo
+ * (ver `src/utils/lead-sinks.ts`).
+ *
+ * Decisiones de diseño que sostienen la consistencia del sitio:
+ *   - La card es full width (ancho del `Container`) con el contenido centrado
+ *     a `max-w-5xl`.
+ *   - Modo oscuro tipo blog: la sección es `bg-secondary` (navy) y la card
+ *     usa `bg-white/5 border-white/10`, igual que las tarjetas del blog.
+ *     Los controles son blancos (`bg-light`) sobre la card oscura, el mismo
+ *     patrón que `ContactForm`.
+ *   - No lleva `data-reveal` en ningún control: el reveal de la sección no
+ *     debe dejar un input invisible. Solo la card se anima.
+ *   - Los pasos se muestran/ocultan con `hidden` (sin transición).
+ *   - Paso 2 es "mapa primero": con key + Map ID el mapa es el protagonista
+ *     (pin fijo + búsqueda + tarjeta); el formulario manual es el respaldo.
+ */
+import { Icon } from "astro-icon/components";
+import Button from "../ui/Button.astro";
+import PlanCardBody from "../internet-hogar/PlanCardBody.astro";
+import {
+  CONTROL_BASE_CLASSES,
+  FIELD_ERROR_CLASSES,
+  FIELD_HELPER_CLASSES,
+  FIELD_LABEL_CLASSES,
+} from "../ui/form-styles";
+import {
+  CIUDADES,
+  PLANES_POR_TECNOLOGIA,
+  PLAN_ICONO,
+  SOLICITUD_COPY,
+  SUBMIT_LABEL,
+} from "../../data/solicitud";
+import { MAPS_INTERACTIVE_ENABLED } from "../../data/maps";
+import { SITE } from "../../data/site";
+
+const PASOS = SOLICITUD_COPY.pasos;
+const CONTROL = CONTROL_BASE_CLASSES;
+const FIELD_LABEL = FIELD_LABEL_CLASSES;
+const FIELD_HELPER = FIELD_HELPER_CLASSES;
+const FIELD_ERROR = FIELD_ERROR_CLASSES;
+const TITULOS = [
+  SOLICITUD_COPY.titulos.paquete,
+  SOLICITUD_COPY.titulos.ubicacion,
+  SOLICITUD_COPY.titulos.datos,
+];
+---
+
+<div
+  id="solicitud-card"
+  data-reveal
+  class="scroll-mt-28 rounded-4xl border border-white/10 bg-white/5 p-6 shadow-md sm:p-8"
+>
+  <div class="mx-auto max-w-5xl">
+    <div id="solicitud-form-wrap">
+      <header>
+        <div class="flex items-center gap-3">
+          <p
+            id="solicitud-paso-label"
+            aria-live="polite"
+            class="shrink-0 paragraph-xs font-bold uppercase tracking-[0.14em] text-light/70"
+          >
+            Paso 1 de {PASOS.length}
+          </p>
+          <div class="flex flex-1 gap-1.5" aria-hidden="true">
+            {
+              PASOS.map((_, index) => (
+                <span
+                  data-progress={String(index + 1)}
+                  class={`h-1.5 flex-1 rounded-full transition-colors duration-200 ${index === 0 ? "bg-primary" : "bg-white/15"}`}
+                ></span>
+              ))
+            }
+          </div>
+        </div>
+
+        <h2 id="solicitud-paso-titulo" tabindex="-1" class="heading-3 mt-5 text-light">
+          {TITULOS[0]}
+        </h2>
+      </header>
+
+      <form id="solicitud-form" class="mt-6" novalidate>
+        <!-- Paso 1 · Paquete -->
+        <div data-paso="1" class="space-y-5 sm:min-h-[580px]">
+          <div
+            role="tablist"
+            aria-label="Tecnología de Internet"
+            class="inline-flex w-full max-w-md justify-center rounded-full bg-white/10 p-1"
+          >
+            {
+              PLANES_POR_TECNOLOGIA.map(({ tecnologia }, index) => (
+                <button
+                  id={`solicitud-tab-${tecnologia.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={index === 0 ? "true" : "false"}
+                  aria-controls={`solicitud-panel-${tecnologia.id}`}
+                  data-tecnologia={tecnologia.id}
+                  tabindex={index === 0 ? 0 : -1}
+                  class="min-h-10 flex-1 cursor-pointer rounded-full px-4 py-2 paragraph-sm font-semibold text-light/80 transition-colors duration-200 hover:text-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent aria-selected:bg-primary aria-selected:text-secondary"
+                >
+                  {tecnologia.label}
+                </button>
+              ))
+            }
+          </div>
+
+          {
+            PLANES_POR_TECNOLOGIA.map(({ tecnologia, opciones }, index) => (
+              <div
+                id={`solicitud-panel-${tecnologia.id}`}
+                role="tabpanel"
+                aria-labelledby={`solicitud-tab-${tecnologia.id}`}
+                hidden={index !== 0}
+              >
+                <div class="mt-4 grid gap-4 sm:grid-cols-3">
+                  {
+                    opciones.map((opcion) => (
+                      <label
+                        class:list={[
+                          "relative flex cursor-pointer flex-col rounded-3xl border p-5 pt-8 text-center shadow-2xl transition-colors duration-200 sm:p-6 sm:pt-9",
+                          opcion.destacado
+                            ? "border-accent/40 bg-white/10 hover:border-accent"
+                            : "border-white/10 bg-white/5 hover:border-accent/50",
+                          "has-[:checked]:border-accent has-[:checked]:ring-2 has-[:checked]:ring-accent/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent",
+                        ]}
+                      >
+                        <input
+                          type="radio"
+                          name="plan"
+                          value={opcion.value}
+                          class="sr-only"
+                        />
+                        <PlanCardBody
+                          etiqueta={opcion.etiqueta}
+                          nombre={opcion.nombreCorto}
+                          megas={opcion.megas}
+                          prontoPago={opcion.prontoPago}
+                          precioRegular={opcion.precioRegular}
+                          instalacion={opcion.instalacion}
+                          icon={PLAN_ICONO[opcion.tecnologiaId]}
+                          destacado={opcion.destacado}
+                          tone="dark"
+                          compact
+                        />
+                      </label>
+                    ))
+                  }
+                </div>
+              </div>
+            ))
+          }
+
+          <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-4 transition-colors duration-200 hover:border-accent/50 has-[:checked]:border-accent has-[:checked]:ring-2 has-[:checked]:ring-accent/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
+            <input type="radio" name="plan" value="asesoria" class="peer sr-only" />
+            <span
+              aria-hidden="true"
+              class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-light transition-colors duration-200 peer-checked:bg-accent peer-checked:text-secondary"
+            >
+              <Icon name="user" class="h-6 w-6" />
+            </span>
+            <span>
+              <span class="block paragraph-sm font-semibold text-light">
+                {SOLICITUD_COPY.asesoria.titulo}
+              </span>
+              <span class="block paragraph-xs text-light/70">
+                {SOLICITUD_COPY.asesoria.descripcion}
+              </span>
+            </span>
+          </label>
+
+          <p id="solicitud-plan-error" class={FIELD_ERROR} hidden>
+          </p>
+
+          <p class="paragraph-xs text-light/60">
+            {SOLICITUD_COPY.helpers.planSujeto}
+          </p>
+        </div>
+
+        <!-- Paso 2 · Ubicación -->
+        <div data-paso="2" class="space-y-6 sm:min-h-[580px]" hidden>
+          <!-- Bloque A · mapa (protagonista) -->
+          <div id="solicitud-bloque-mapa" hidden={!MAPS_INTERACTIVE_ENABLED}>
+            <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-light">
+              <div class="absolute inset-x-3 top-3 z-20 flex gap-2">
+                <div class="relative flex-1">
+                  <span
+                    aria-hidden="true"
+                    class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-secondary/40"
+                  >
+                    <Icon name="search" class="h-5 w-5" />
+                  </span>
+                  <label for="solicitud-busqueda" class="sr-only">
+                    {SOLICITUD_COPY.busqueda.label}
+                  </label>
+                  <input
+                    id="solicitud-busqueda"
+                    name="busqueda"
+                    type="text"
+                    autocomplete="off"
+                    placeholder={SOLICITUD_COPY.busqueda.placeholder}
+                    class="w-full rounded-xl border border-line bg-light py-2.5 pl-10 pr-3 paragraph-sm text-secondary placeholder-gray-400 shadow-md transition-colors duration-200 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+                  />
+                </div>
+                <button
+                  id="solicitud-mi-ubicacion"
+                  type="button"
+                  aria-label={SOLICITUD_COPY.ubicacionActual}
+                  title={SOLICITUD_COPY.ubicacionActual}
+                  class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-light text-secondary shadow-md transition-colors duration-200 hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                >
+                  <Icon name="map-pin-check" class="h-5 w-5" />
+                </button>
+              </div>
+
+              <div class="relative h-[340px] w-full sm:h-[420px]">
+                <div id="solicitud-mapa-interactivo" class="absolute inset-0">
+                </div>
+                <div
+                  aria-hidden="true"
+                  class="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-full"
+                >
+                  <Icon name="map-pin" class="h-11 w-11 text-secondary drop-shadow-md" />
+                </div>
+              </div>
+
+              <div class="absolute inset-x-3 bottom-3 z-20 rounded-2xl bg-light p-3 shadow-lg">
+                <p class="paragraph-xs font-bold uppercase tracking-[0.14em] text-secondary/60">
+                  {SOLICITUD_COPY.tarjeta.etiqueta}
+                </p>
+                <p
+                  id="solicitud-tarjeta-direccion"
+                  aria-live="polite"
+                  class="mt-1 min-h-5 paragraph-sm font-semibold text-secondary"
+                >
+                  {SOLICITUD_COPY.tarjeta.vacio}
+                </p>
+                <p id="solicitud-tarjeta-zona" class="mt-0.5 paragraph-xs text-secondary/70">
+                </p>
+                <p class="mt-1 paragraph-xs text-secondary/50">
+                  {SOLICITUD_COPY.tarjeta.ajustar}
+                </p>
+                <button
+                  id="solicitud-manual-link"
+                  type="button"
+                  class="mt-1 rounded paragraph-xs font-semibold text-primary-on-light underline-offset-4 transition-colors duration-150 hover:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  {SOLICITUD_COPY.manual.enlace}
+                </button>
+              </div>
+            </div>
+            <p id="solicitud-mapa-error" class={FIELD_ERROR} hidden>
+            </p>
+          </div>
+
+          <!-- Bloque A · modo manual (respaldo) -->
+          <div id="solicitud-bloque-manual" class="space-y-5" hidden={MAPS_INTERACTIVE_ENABLED}>
+            <button
+              id="solicitud-mapa-link"
+              type="button"
+              class="rounded paragraph-sm font-semibold text-accent underline-offset-4 transition-colors duration-150 hover:text-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              hidden
+            >
+              {SOLICITUD_COPY.manual.usarMapa}
+            </button>
+
+            <div>
+              <label for="solicitud-ciudad" class={FIELD_LABEL}>
+                {SOLICITUD_COPY.labels.ciudad}
+              </label>
+              <select id="solicitud-ciudad" name="ciudad" class={CONTROL}>
+                <option value="" selected disabled>Selecciona…</option>
+                {
+                  CIUDADES.map((ciudad) => (
+                    <option value={ciudad.value}>{ciudad.label}</option>
+                  ))
+                }
+              </select>
+              <p id="solicitud-ciudad-error" class={FIELD_ERROR} hidden>
+              </p>
+            </div>
+
+            <div>
+              <label for="solicitud-colonia" class={FIELD_LABEL}>
+                {SOLICITUD_COPY.labels.colonia}
+              </label>
+              <input
+                id="solicitud-colonia"
+                name="colonia"
+                type="text"
+                autocomplete="address-level2"
+                placeholder={SOLICITUD_COPY.placeholders.colonia}
+                class={CONTROL}
+              />
+              <p id="solicitud-colonia-error" class={FIELD_ERROR} hidden>
+              </p>
+            </div>
+
+            <div>
+              <label for="solicitud-direccion" class={FIELD_LABEL}>
+                {SOLICITUD_COPY.labels.direccion}
+              </label>
+              <input
+                id="solicitud-direccion"
+                name="direccion"
+                type="text"
+                autocomplete="street-address"
+                placeholder={SOLICITUD_COPY.placeholders.direccion}
+                class={CONTROL}
+              />
+              <p id="solicitud-direccion-error" class={FIELD_ERROR} hidden>
+              </p>
+            </div>
+
+            <p id="solicitud-zona-aviso" class="paragraph-sm text-light/80" hidden>
+            </p>
+          </div>
+
+          <!-- Bloque B · referencias -->
+          <div class="border-t border-white/10 pt-6">
+            <label for="solicitud-referencias" class={FIELD_LABEL}>
+              {SOLICITUD_COPY.labels.referencias}
+            </label>
+            <textarea
+              id="solicitud-referencias"
+              name="referencias"
+              rows={2}
+              placeholder={SOLICITUD_COPY.placeholders.referencias}
+              class={`${CONTROL} resize-y`}
+            ></textarea>
+            <p class={FIELD_HELPER}>{SOLICITUD_COPY.helpers.referencias}</p>
+          </div>
+        </div>
+
+        <!-- Paso 3 · Datos y resumen -->
+        <div data-paso="3" class="space-y-5 sm:min-h-[580px]" hidden>
+          <div class="grid gap-6 lg:grid-cols-2 lg:gap-8">
+            <div class="space-y-5">
+              <div>
+                <label for="solicitud-nombre" class={FIELD_LABEL}>
+                  {SOLICITUD_COPY.labels.nombre}
+                </label>
+                <input
+                  id="solicitud-nombre"
+                  name="nombre"
+                  type="text"
+                  autocomplete="name"
+                  placeholder={SOLICITUD_COPY.placeholders.nombre}
+                  class={CONTROL}
+                />
+                <p id="solicitud-nombre-error" class={FIELD_ERROR} hidden>
+                </p>
+              </div>
+
+              <div>
+                <label for="solicitud-whatsapp" class={FIELD_LABEL}>
+                  {SOLICITUD_COPY.labels.whatsapp}
+                </label>
+                <input
+                  id="solicitud-whatsapp"
+                  name="whatsapp"
+                  type="tel"
+                  inputmode="numeric"
+                  autocomplete="tel"
+                  maxlength="15"
+                  placeholder={SOLICITUD_COPY.placeholders.whatsapp}
+                  class={CONTROL}
+                />
+                <p id="solicitud-whatsapp-error" class={FIELD_ERROR} hidden>
+                </p>
+                <p class={FIELD_HELPER}>{SOLICITUD_COPY.helpers.whatsapp}</p>
+              </div>
+
+            </div>
+
+            <div class="rounded-2xl border border-white/10 bg-white/5 p-4">
+              <dl class="space-y-3">
+                <div class="flex items-start justify-between gap-4">
+                  <dt class="paragraph-xs font-bold uppercase tracking-[0.14em] text-light/70">
+                    {SOLICITUD_COPY.resumen.domicilio}
+                  </dt>
+                  <dd class="flex items-start justify-end gap-2 text-right">
+                    <span id="solicitud-resumen-domicilio" class="paragraph-sm text-light">
+                    </span>
+                    <button
+                      type="button"
+                      data-editar-paso="2"
+                      class="shrink-0 rounded paragraph-xs font-semibold text-accent underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      {SOLICITUD_COPY.resumen.editar}
+                    </button>
+                  </dd>
+                </div>
+                <div class="flex items-start justify-between gap-4">
+                  <dt class="paragraph-xs font-bold uppercase tracking-[0.14em] text-light/70">
+                    {SOLICITUD_COPY.resumen.plan}
+                  </dt>
+                  <dd class="flex items-start justify-end gap-2 text-right">
+                    <span id="solicitud-resumen-plan" class="paragraph-sm text-light">
+                    </span>
+                    <button
+                      type="button"
+                      data-editar-paso="1"
+                      class="shrink-0 rounded paragraph-xs font-semibold text-accent underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      {SOLICITUD_COPY.resumen.editar}
+                    </button>
+                  </dd>
+                </div>
+                <div class="flex items-start justify-between gap-4">
+                  <dt class="paragraph-xs font-bold uppercase tracking-[0.14em] text-light/70">
+                    {SOLICITUD_COPY.resumen.contacto}
+                  </dt>
+                  <dd id="solicitud-resumen-contacto" class="paragraph-sm text-right text-light">
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Button
+            as="button"
+            type="button"
+            id="solicitud-atras"
+            variant="navy"
+            size="md"
+            class="w-full sm:w-auto"
+          >
+            {SOLICITUD_COPY.atras}
+          </Button>
+
+          <Button
+            as="button"
+            type="button"
+            id="solicitud-siguiente"
+            variant="orange"
+            size="md"
+            iconTrailing="arrow-right"
+            class="w-full sm:w-auto"
+          >
+            {SOLICITUD_COPY.continuar}
+          </Button>
+
+          <div id="solicitud-enviar-wrap" hidden>
+            <Button
+              as="button"
+              type="submit"
+              id="solicitud-enviar"
+              variant="orange"
+              size="md"
+              icon="brand-whatsapp"
+              class="w-full sm:w-auto"
+            >
+              {SUBMIT_LABEL}
+            </Button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div id="solicitud-exito" role="status" hidden>
+      <div class="flex flex-col items-center py-4 text-center">
+        <span
+          aria-hidden="true"
+          class="grid h-14 w-14 place-items-center rounded-full bg-accent text-secondary"
+        >
+          <Icon name="circle-check-filled" class="h-9 w-9" />
+        </span>
+        <h2 class="heading-3 mt-5 text-light">{SOLICITUD_COPY.exito.titulo}</h2>
+        <p class="paragraph-xs mt-5 font-bold uppercase tracking-[0.2em] text-light/70">
+          {SOLICITUD_COPY.exito.folio}
+        </p>
+        <p
+          id="solicitud-folio"
+          class="font-display text-2xl tracking-[0.15em] text-light"
+        ></p>
+        <p
+          id="solicitud-exito-detalle"
+          class="paragraph-md mt-4 max-w-md text-light/85"
+        ></p>
+
+        <div class="mt-6 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
+          <Button
+            as="a"
+            id="solicitud-whatsapp-link"
+            href={SITE.whatsapp}
+            target="_blank"
+            rel="noopener noreferrer"
+            icon="brand-whatsapp"
+            class="w-full sm:w-auto"
+          >
+            {SOLICITUD_COPY.exito.whatsapp}
+          </Button>
+          <button
+            type="button"
+            id="solicitud-reiniciar"
+            class="paragraph-sm rounded-full font-semibold text-light/70 underline-offset-4 transition-colors duration-150 hover:text-light hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {SOLICITUD_COPY.exito.otra}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { dispatchLead } from "../../utils/lead-sinks";
+  import {
+    buildWhatsAppMessage,
+    crearLead,
+    etiquetaCiudad,
+    normalizarWhatsapp,
+    validarDatos,
+    validarUbicacion,
+    type Lead,
+    type PlanSeleccionLead,
+    type UbicacionLead,
+  } from "../../utils/lead";
+  import {
+    CIUDADES,
+    PLAN_OPCIONES,
+    SOLICITUD_COPY,
+    ciudadDesdeNombre,
+    type CiudadId,
+  } from "../../data/solicitud";
+  import { initAddressMap, type AddressMapApi, type MapAddressUpdate } from "../../utils/google-maps";
+  import { MAPS_INTERACTIVE_ENABLED, MAPS_OPTIONS } from "../../data/maps";
+  import { countMegasIn, whenReady } from "../../utils/reveal";
+  import { gsap } from "gsap";
+
+  const DRAFT_KEY = "ep.solicitud.borrador.v1";
+
+  const $ = (id: string): HTMLElement | null => document.getElementById(id);
+
+  const TITULOS = [
+    SOLICITUD_COPY.titulos.paquete,
+    SOLICITUD_COPY.titulos.ubicacion,
+    SOLICITUD_COPY.titulos.datos,
+  ];
+
+  const campoConfig: Record<string, { input: string; error: string }> = {
+    direccion: { input: "solicitud-direccion", error: "solicitud-direccion-error" },
+    colonia: { input: "solicitud-colonia", error: "solicitud-colonia-error" },
+    ciudad: { input: "solicitud-ciudad", error: "solicitud-ciudad-error" },
+    nombre: { input: "solicitud-nombre", error: "solicitud-nombre-error" },
+    whatsapp: { input: "solicitud-whatsapp", error: "solicitud-whatsapp-error" },
+  };
+
+  const init = () => {
+    const form = $("solicitud-form");
+    if (!(form instanceof HTMLFormElement)) return;
+
+    const pasos = Array.from(form.querySelectorAll<HTMLElement>("[data-paso]"));
+    const total = pasos.length;
+    const leyenda = $("solicitud-paso-label");
+    const titulo = $("solicitud-paso-titulo");
+    const progreso = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-progress]"),
+    );
+    const btnAtras = $("solicitud-atras");
+    const btnSiguiente = $("solicitud-siguiente");
+    const btnEnviar = $("solicitud-enviar");
+    const btnEnviarWrap = $("solicitud-enviar-wrap");
+    const avisoZona = $("solicitud-zona-aviso");
+
+    let paso = 1;
+    /** Modo del paso 2: mapa protagonista o formulario manual. */
+    let modo: "mapa" | "manual" = MAPS_INTERACTIVE_ENABLED ? "mapa" : "manual";
+    /** API del mapa interactivo (si se inicializó). */
+    let mapaApi: AddressMapApi | null = null;
+    /** Dirección detectada por el mapa (calle, colonia, ciudad, coordenadas). */
+    let direccionMapa: {
+      calle: string;
+      colonia: string;
+      ciudad: string;
+      ciudadId: CiudadId | "";
+      lat?: number;
+      lng?: number;
+      placeId?: string;
+    } = { calle: "", colonia: "", ciudad: "", ciudadId: "" };
+
+    /* ---------- helpers de campos ---------- */
+
+    const valor = (id: string): string => (($(id) as HTMLInputElement)?.value ?? "").trim();
+
+    const planSeleccionado = (): string =>
+      form.querySelector<HTMLInputElement>('input[name="plan"]:checked')?.value ?? "";
+
+    const mostrarError = (campo: string, mensaje: string): void => {
+      const config = campoConfig[campo];
+      const input = config ? $(config.input) : null;
+      const error = $(config.error);
+      if (input) input.setAttribute("aria-invalid", "true");
+      if (error) {
+        error.textContent = mensaje;
+        error.hidden = false;
+      }
+    };
+
+    const limpiarError = (campo: string): void => {
+      const config = campoConfig[campo];
+      const input = config ? $(config.input) : null;
+      const error = $(config.error);
+      if (input) input.removeAttribute("aria-invalid");
+      if (error) {
+        error.textContent = "";
+        error.hidden = true;
+      }
+    };
+
+    const limpiarErroresDe = (campos: string[]): void => {
+      campos.forEach(limpiarError);
+    };
+
+    /* ---------- aviso de zona ---------- */
+
+    const actualizarAvisoZona = (): void => {
+      if (!avisoZona) return;
+      const ciudad = ($("solicitud-ciudad") as HTMLSelectElement)?.value ?? "";
+      if (ciudad) {
+        avisoZona.textContent = SOLICITUD_COPY.helpers.zonaDentro;
+        avisoZona.hidden = false;
+      } else {
+        avisoZona.hidden = true;
+      }
+    };
+
+    /** Alterna entre el mapa protagonista y el formulario manual. */
+    const alternarModo = (siguiente: "mapa" | "manual"): void => {
+      modo = siguiente;
+      const bloqueMapa = $("solicitud-bloque-mapa");
+      const bloqueManual = $("solicitud-bloque-manual");
+      const mapaLink = $("solicitud-mapa-link");
+      if (bloqueMapa) bloqueMapa.hidden = siguiente !== "mapa";
+      if (bloqueManual) bloqueManual.hidden = siguiente !== "manual";
+      if (mapaLink) mapaLink.hidden = !(siguiente === "manual" && mapaApi);
+    };
+
+    /** Refleja `direccionMapa` en la tarjeta flotante del mapa. */
+    const actualizarTarjeta = (): void => {
+      const dir = $("solicitud-tarjeta-direccion");
+      const zona = $("solicitud-tarjeta-zona");
+      if (!dir) return;
+
+      const lineas = [direccionMapa.calle, direccionMapa.colonia].filter(Boolean);
+      dir.textContent = lineas.length
+        ? lineas.join(" · ")
+        : SOLICITUD_COPY.tarjeta.vacio;
+
+      if (zona) {
+        if (direccionMapa.ciudadId) {
+          zona.textContent = etiquetaCiudad(direccionMapa.ciudadId);
+        } else if (direccionMapa.ciudad) {
+          zona.textContent = SOLICITUD_COPY.tarjeta.fueraZona;
+        } else {
+          zona.textContent = "";
+        }
+      }
+    };
+
+    /** Vuelca una actualización del mapa a `direccionMapa` y a la tarjeta. */
+    const aplicarActualizacionMapa = (update: MapAddressUpdate): void => {
+      const dir = $("solicitud-tarjeta-direccion");
+      const zona = $("solicitud-tarjeta-zona");
+
+      if (update.estado === "buscando") {
+        direccionMapa.lat = update.lat;
+        direccionMapa.lng = update.lng;
+        if (dir) dir.textContent = SOLICITUD_COPY.tarjeta.buscando;
+        if (zona) zona.textContent = "";
+        return;
+      }
+
+      if (update.estado === "sin-resultado") {
+        direccionMapa = {
+          calle: "",
+          colonia: "",
+          ciudad: "",
+          ciudadId: "",
+          lat: update.lat,
+          lng: update.lng,
+          placeId: undefined,
+        };
+        if (dir) dir.textContent = SOLICITUD_COPY.tarjeta.sinResultado;
+        if (zona) zona.textContent = "";
+        return;
+      }
+
+      direccionMapa = {
+        calle: update.calle || update.formattedAddress || direccionMapa.calle,
+        colonia: update.colonia || direccionMapa.colonia,
+        ciudad: update.ciudad ?? direccionMapa.ciudad,
+        ciudadId: update.ciudad
+          ? (ciudadDesdeNombre(update.ciudad) ?? "")
+          : direccionMapa.ciudadId,
+        lat: update.lat,
+        lng: update.lng,
+        placeId: update.placeId,
+      };
+      actualizarTarjeta();
+    };
+
+    /** Activa el mapa interactivo si hay key y Map ID; si no, mantiene manual. */
+    const inicializarMapaInteractivo = async (): Promise<void> => {
+      const input = $("solicitud-busqueda") as HTMLInputElement | null;
+      const mapElement = $("solicitud-mapa-interactivo");
+      if (!input || !mapElement) {
+        alternarModo("manual");
+        return;
+      }
+
+      const api = await initAddressMap({
+        input,
+        mapElement,
+        onAddress: aplicarActualizacionMapa,
+      });
+
+      if (!api) {
+        alternarModo("manual");
+        return;
+      }
+
+      mapaApi = api;
+      alternarModo("mapa");
+
+      // Restaurar la ubicación del borrador, si la había.
+      if (direccionMapa.lat != null && direccionMapa.lng != null) {
+        api.moveTo(direccionMapa.lat, direccionMapa.lng, 17, false);
+        actualizarTarjeta();
+      }
+    };
+
+    /* ---------- recopilación ---------- */
+
+    const recopilarUbicacion = (): UbicacionLead => {
+      const base = {
+        referencias: valor("solicitud-referencias") || undefined,
+      };
+
+      if (modo === "mapa") {
+        return {
+          ...base,
+          direccion: direccionMapa.calle,
+          colonia: direccionMapa.colonia,
+          ciudad: direccionMapa.ciudadId || "",
+          lat: direccionMapa.lat,
+          lng: direccionMapa.lng,
+          placeId: direccionMapa.placeId,
+        };
+      }
+
+      return {
+        ...base,
+        direccion: valor("solicitud-direccion"),
+        colonia: valor("solicitud-colonia"),
+        ciudad: (($("solicitud-ciudad") as HTMLSelectElement)?.value ?? "") as CiudadId,
+      };
+    };
+
+    const recopilarPlan = (): PlanSeleccionLead | null => {
+      const seleccion = planSeleccionado();
+      if (!seleccion || seleccion === "asesoria") return null;
+      const opcion = PLAN_OPCIONES.find((o) => o.value === seleccion);
+      if (!opcion) return null;
+      return {
+        tecnologiaId: opcion.tecnologiaId,
+        tecnologiaLabel: opcion.tecnologiaLabel,
+        planId: opcion.planId,
+        nombre: opcion.nombre,
+        megas: opcion.megas,
+        prontoPago: opcion.prontoPago,
+      };
+    };
+
+    const origenActual = (): Lead["source"] => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("plan")) return "plan";
+      if (params.has("zona")) return "cobertura";
+      try {
+        if (document.referrer && new URL(document.referrer).pathname === "/") {
+          return "home";
+        }
+      } catch {
+        /* referrer no parseable: se ignora */
+      }
+      return "directa";
+    };
+
+    const construirLead = (): Lead =>
+      crearLead({
+        source: origenActual(),
+        contact: {
+          nombre: valor("solicitud-nombre"),
+          whatsapp: valor("solicitud-whatsapp"),
+        },
+        location: recopilarUbicacion(),
+        plan: recopilarPlan(),
+      });
+
+    /* ---------- resumen ---------- */
+
+    const actualizarResumen = (): void => {
+      const dom = $("solicitud-resumen-domicilio");
+      const planEl = $("solicitud-resumen-plan");
+      const contacto = $("solicitud-resumen-contacto");
+      const ubicacion = recopilarUbicacion();
+
+      if (dom) {
+        const texto = [
+          ubicacion.direccion,
+          ubicacion.colonia,
+          etiquetaCiudad(ubicacion.ciudad),
+        ]
+          .filter(Boolean)
+          .join(", ");
+        dom.textContent = texto || "Ubicación en el mapa";
+      }
+
+      const plan = recopilarPlan();
+      if (planEl) {
+        planEl.textContent = plan
+          ? `${plan.nombre} ${plan.megas} Megas`
+          : "Asesoría personalizada";
+      }
+
+      if (contacto) {
+        const nombre = valor("solicitud-nombre") || "—";
+        const whatsapp = normalizarWhatsapp(valor("solicitud-whatsapp"));
+        contacto.textContent = whatsapp ? `${nombre} · ${whatsapp}` : nombre;
+      }
+    };
+
+    /* ---------- validación ---------- */
+
+    const validarPaso1 = (): boolean => {
+      // Paso 1: paquete.
+      const error = $("solicitud-plan-error");
+      if (!planSeleccionado()) {
+        if (error) {
+          error.textContent = "Elige un paquete.";
+          error.hidden = false;
+        }
+        return false;
+      }
+      if (error) {
+        error.textContent = "";
+        error.hidden = true;
+      }
+      return true;
+    };
+
+    const validarPaso2 = (): boolean => {
+      // Paso 2: ubicación.
+      limpiarErroresDe(["direccion", "colonia", "ciudad"]);
+
+      const mapaError = $("solicitud-mapa-error");
+      if (mapaError) {
+        mapaError.textContent = "";
+        mapaError.hidden = true;
+      }
+
+      if (modo === "mapa") {
+        // En mapa basta con que haya un pin capturado; calle/colonia/ciudad
+        // se usan si el geocoder las devuelve, pero no bloquean.
+        const tieneUbicacion =
+          direccionMapa.lat != null && direccionMapa.lng != null;
+        if (!tieneUbicacion && mapaError) {
+          mapaError.textContent = SOLICITUD_COPY.mapaError;
+          mapaError.hidden = false;
+        }
+        return tieneUbicacion;
+      }
+
+      // Manual: calle y número + colonia + ciudad son obligatorios.
+      const errores = validarUbicacion({
+        direccion: valor("solicitud-direccion"),
+        colonia: valor("solicitud-colonia"),
+        ciudad: ($("solicitud-ciudad") as HTMLSelectElement)?.value ?? "",
+      });
+      Object.entries(errores).forEach(([campo, mensaje]) => {
+        mostrarError(campo, mensaje);
+      });
+
+      return Object.keys(errores).length === 0;
+    };
+
+    const validarPaso3 = (): boolean => {
+      const errores = validarDatos(
+        valor("solicitud-nombre"),
+        valor("solicitud-whatsapp"),
+      );
+
+      limpiarErroresDe(["nombre", "whatsapp"]);
+      Object.entries(errores).forEach(([campo, mensaje]) => {
+        mostrarError(campo, mensaje);
+      });
+
+      return Object.keys(errores).length === 0;
+    };
+
+    /* ---------- navegación entre pasos ---------- */
+
+    const progresoClases = (completado: boolean): string =>
+      `h-1.5 flex-1 rounded-full transition-colors duration-200 ${completado ? "bg-primary" : "bg-white/15"}`;
+
+    const mostrarPaso = (n: number, { anunciar = true } = {}): void => {
+      paso = n;
+
+      pasos.forEach((el, index) => {
+        el.hidden = index + 1 !== n;
+      });
+
+      if (leyenda) leyenda.textContent = `Paso ${n} de ${total}`;
+      if (titulo) titulo.textContent = TITULOS[n - 1] ?? "";
+
+      progreso.forEach((el) => {
+        const p = Number(el.dataset.progress);
+        el.className = progresoClases(p <= n);
+      });
+
+      if (btnAtras) btnAtras.hidden = n === 1;
+      if (btnSiguiente) btnSiguiente.hidden = n === total;
+      if (btnEnviarWrap) btnEnviarWrap.hidden = n !== total;
+
+      if (n === 3) actualizarResumen();
+
+      if (anunciar) {
+        if (titulo) titulo.focus({ preventScroll: true });
+        const card = $("solicitud-card");
+        if (card) {
+          const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          card.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+        }
+      }
+    };
+
+    const siguiente = (): void => {
+      if (paso === 1 && !validarPaso1()) return;
+      if (paso === 2 && !validarPaso2()) return;
+      mostrarPaso(paso + 1);
+    };
+
+    const atras = (): void => {
+      if (paso > 1) mostrarPaso(paso - 1);
+    };
+
+    /* ---------- borrador en sessionStorage ---------- */
+
+    const guardarBorrador = (): void => {
+      try {
+        sessionStorage.setItem(
+          DRAFT_KEY,
+          JSON.stringify({
+            paso,
+            modo,
+            direccion: valor("solicitud-direccion"),
+            colonia: valor("solicitud-colonia"),
+            ciudad: ($("solicitud-ciudad") as HTMLSelectElement)?.value ?? "",
+            referencias: valor("solicitud-referencias"),
+            plan: planSeleccionado(),
+            nombre: valor("solicitud-nombre"),
+            whatsapp: valor("solicitud-whatsapp"),
+            mapa: direccionMapa,
+          }),
+        );
+      } catch {
+        /* sin cuota: se omite */
+      }
+    };
+
+    const restaurarBorrador = (): { paso: number; modo?: "mapa" | "manual" } => {
+      try {
+        const raw = sessionStorage.getItem(DRAFT_KEY);
+        if (!raw) return { paso: 1 };
+        const d = JSON.parse(raw) as Record<string, any>;
+
+        const fijar = (id: string, v: unknown): void => {
+          const el = $(id);
+          if (el && typeof v === "string") (el as HTMLInputElement).value = v;
+        };
+        fijar("solicitud-direccion", d.direccion);
+        fijar("solicitud-colonia", d.colonia);
+        fijar("solicitud-ciudad", d.ciudad);
+        fijar("solicitud-referencias", d.referencias);
+        fijar("solicitud-nombre", d.nombre);
+        fijar("solicitud-whatsapp", d.whatsapp);
+
+        if (typeof d.plan === "string") {
+          const radio = form.querySelector<HTMLInputElement>(
+            `input[name="plan"][value="${d.plan}"]`,
+          );
+          if (radio) {
+            radio.checked = true;
+            const opcion = PLAN_OPCIONES.find((o) => o.value === d.plan);
+            if (opcion) {
+              const tab = form.querySelector<HTMLButtonElement>(
+                `[role="tab"][data-tecnologia="${opcion.tecnologiaId}"]`,
+              );
+              if (tab) activarTab(tab);
+            }
+          }
+        }
+        if (d.mapa && typeof d.mapa === "object") {
+          direccionMapa = {
+            calle: typeof d.mapa.calle === "string" ? d.mapa.calle : "",
+            colonia: typeof d.mapa.colonia === "string" ? d.mapa.colonia : "",
+            ciudad: typeof d.mapa.ciudad === "string" ? d.mapa.ciudad : "",
+            ciudadId: (typeof d.mapa.ciudadId === "string" ? d.mapa.ciudadId : "") as CiudadId | "",
+            lat: typeof d.mapa.lat === "number" ? d.mapa.lat : undefined,
+            lng: typeof d.mapa.lng === "number" ? d.mapa.lng : undefined,
+            placeId: typeof d.mapa.placeId === "string" ? d.mapa.placeId : undefined,
+          };
+        }
+
+        return {
+          paso: typeof d.paso === "number" ? d.paso : 1,
+          modo: d.modo === "manual" || d.modo === "mapa" ? d.modo : undefined,
+        };
+      } catch {
+        return { paso: 1 };
+      }
+    };
+
+    /* ---------- tabs de tecnología ---------- */
+
+    /** Cuenta los megas de un panel y pulsa el icono del plan destacado. */
+    const animarPanel = (panel: HTMLElement): void => {
+      countMegasIn(panel, {
+        onCountComplete: (counter) => {
+          const icon = counter
+            .closest("label")
+            ?.querySelector<HTMLElement>("[data-plan-icon]");
+          if (icon) {
+            gsap.fromTo(
+              icon,
+              { scale: 1 },
+              {
+                scale: 1.25,
+                duration: 0.25,
+                ease: "power2.out",
+                yoyo: true,
+                repeat: 1,
+                clearProps: "transform",
+              },
+            );
+          }
+        },
+      });
+    };
+
+    const tabs = Array.from(form.querySelectorAll<HTMLButtonElement>("[role='tab']"));
+    const panels = new Map<string, HTMLElement>();
+    form.querySelectorAll<HTMLElement>("[role='tabpanel']").forEach((panel) => {
+      panels.set(panel.id, panel);
+    });
+
+    const activarTab = (tab: HTMLButtonElement, focus = false): void => {
+      tabs.forEach((t) => {
+        const seleccionado = t === tab;
+        t.setAttribute("aria-selected", String(seleccionado));
+        t.tabIndex = seleccionado ? 0 : -1;
+        const panel = panels.get(t.getAttribute("aria-controls") ?? "");
+        if (panel) panel.hidden = !seleccionado;
+      });
+
+      const panel = panels.get(tab.getAttribute("aria-controls") ?? "");
+      if (panel) animarPanel(panel);
+      if (focus) tab.focus();
+    };
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => activarTab(tab));
+
+      tab.addEventListener("keydown", (event) => {
+        let siguienteIndice: number;
+        switch (event.key) {
+          case "ArrowRight":
+            siguienteIndice = (index + 1) % tabs.length;
+            break;
+          case "ArrowLeft":
+            siguienteIndice = (index - 1 + tabs.length) % tabs.length;
+            break;
+          case "Home":
+            siguienteIndice = 0;
+            break;
+          case "End":
+            siguienteIndice = tabs.length - 1;
+            break;
+          default:
+            return;
+        }
+        event.preventDefault();
+        activarTab(tabs[siguienteIndice], true);
+      });
+    });
+
+    /* ---------- prefill desde la URL ---------- */
+
+    const prefillDeUrl = (): void => {
+      const params = new URLSearchParams(window.location.search);
+
+      const planParam = params.get("plan");
+      if (planParam) {
+        const opcion = PLAN_OPCIONES.find(
+          (o) => o.value === planParam || o.planId === planParam,
+        );
+        if (opcion) {
+          const radio = form.querySelector<HTMLInputElement>(
+            `input[name="plan"][value="${opcion.value}"]`,
+          );
+          if (radio) radio.checked = true;
+          const tab = form.querySelector<HTMLButtonElement>(
+            `[role="tab"][data-tecnologia="${opcion.tecnologiaId}"]`,
+          );
+          if (tab) activarTab(tab);
+        }
+      }
+
+      const zona = params.get("zona");
+      if (zona) {
+        const ciudad = CIUDADES.find((c) => c.value === zona);
+        if (ciudad) {
+          const select = $("solicitud-ciudad") as HTMLSelectElement | null;
+          if (select) select.value = ciudad.value;
+          actualizarAvisoZona();
+        }
+      }
+    };
+
+    /* ---------- envío y éxito ---------- */
+
+    const exitoDetalle = (estado: "registered" | "queued" | "whatsapp-only"): string => {
+      if (estado === "registered") {
+        return "Solicitud registrada. Te contactamos por WhatsApp para confirmar.";
+      }
+      if (estado === "queued") {
+        return "Guardamos tu solicitud en este dispositivo. Envía el mensaje para confirmarla.";
+      }
+      return "Envía el mensaje en WhatsApp para completar tu solicitud.";
+    };
+
+    const mostrarExito = (lead: Lead, estado: "registered" | "queued" | "whatsapp-only"): void => {
+      const wrap = $("solicitud-form-wrap");
+      const exito = $("solicitud-exito");
+      const folio = $("solicitud-folio");
+      const detalle = $("solicitud-exito-detalle");
+      const waLink = $("solicitud-whatsapp-link");
+
+      if (wrap) wrap.hidden = true;
+      if (exito) exito.hidden = false;
+      if (folio) folio.textContent = lead.id;
+      if (detalle) detalle.textContent = exitoDetalle(estado);
+      if (waLink) waLink.setAttribute("href", buildWhatsAppMessage(lead));
+
+      const card = $("solicitud-card");
+      if (card) card.scrollIntoView({ block: "start" });
+    };
+
+    const enviar = (): void => {
+      if (!validarPaso3()) return;
+
+      const lead = construirLead();
+      if (btnEnviar) {
+        btnEnviar.setAttribute("aria-busy", "true");
+        (btnEnviar as HTMLButtonElement).disabled = true;
+      }
+
+      dispatchLead(lead).then((estado) => {
+        try {
+          sessionStorage.removeItem(DRAFT_KEY);
+        } catch {
+          /* se omite */
+        }
+        mostrarExito(lead, estado);
+      });
+    };
+
+    const reiniciar = (): void => {
+      form.reset();
+      direccionMapa = { calle: "", colonia: "", ciudad: "", ciudadId: "" };
+      const exito = $("solicitud-exito");
+      const wrap = $("solicitud-form-wrap");
+      if (exito) exito.hidden = true;
+      if (wrap) wrap.hidden = false;
+      limpiarErroresDe(Object.keys(campoConfig));
+      const mapaError = $("solicitud-mapa-error");
+      if (mapaError) {
+        mapaError.textContent = "";
+        mapaError.hidden = true;
+      }
+      const planError = $("solicitud-plan-error");
+      if (planError) {
+        planError.textContent = "";
+        planError.hidden = true;
+      }
+      actualizarTarjeta();
+      alternarModo(MAPS_INTERACTIVE_ENABLED ? "mapa" : "manual");
+      if (mapaApi) {
+        mapaApi.moveTo(MAPS_OPTIONS.center.lat, MAPS_OPTIONS.center.lng, 16, false);
+      }
+      mostrarPaso(1, { anunciar: false });
+    };
+
+    /* ---------- eventos ---------- */
+
+    btnSiguiente?.addEventListener("click", siguiente);
+    btnAtras?.addEventListener("click", atras);
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (paso < total) {
+        siguiente();
+        return;
+      }
+      enviar();
+    });
+
+    $("solicitud-reiniciar")?.addEventListener("click", reiniciar);
+
+    $("solicitud-manual-link")?.addEventListener("click", () => alternarModo("manual"));
+    $("solicitud-mapa-link")?.addEventListener("click", () => {
+      alternarModo("mapa");
+      mapaApi?.resize();
+    });
+    $("solicitud-mi-ubicacion")?.addEventListener("click", () => mapaApi?.geolocate());
+
+    form.querySelectorAll<HTMLButtonElement>("[data-editar-paso]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const destino = Number(btn.dataset.editarPaso);
+        if (destino >= 1 && destino <= total) mostrarPaso(destino);
+      });
+    });
+
+    $("solicitud-ciudad")?.addEventListener("change", actualizarAvisoZona);
+
+    form.addEventListener("input", guardarBorrador);
+    form.addEventListener("change", guardarBorrador);
+
+    /* ---------- arranque ---------- */
+
+    prefillDeUrl();
+    const { paso: pasoBorrador, modo: modoBorrador } = restaurarBorrador();
+    if (modoBorrador) {
+      modo = modoBorrador;
+    }
+    actualizarAvisoZona();
+
+    if (modo === "mapa") {
+      void inicializarMapaInteractivo();
+    } else {
+      alternarModo("manual");
+    }
+
+    mostrarPaso(Math.min(Math.max(pasoBorrador, 1), total), { anunciar: false });
+
+    // Dispara el conteo de megas del panel activo cuando la card entra al
+    // viewport (no en carga ciega si el wizard queda debajo del pliegue).
+    const primerTab = tabs[0];
+    const primerPanel = primerTab
+      ? panels.get(primerTab.getAttribute("aria-controls") ?? "")
+      : undefined;
+    const card = $("solicitud-card");
+    if (primerPanel && card) {
+      if (!("IntersectionObserver" in window)) {
+        animarPanel(primerPanel);
+      } else {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
+            observer.disconnect();
+            animarPanel(primerPanel);
+          },
+          { threshold: 0.2 },
+        );
+        observer.observe(card);
+      }
+    }
+  };
+
+  whenReady(init);
+</script>

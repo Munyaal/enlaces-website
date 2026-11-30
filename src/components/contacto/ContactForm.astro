@@ -14,16 +14,16 @@
  * quedar oculto mientras la sección espera su entrada al viewport.
  */
 import Button from "../ui/Button.astro";
+import { CONTROL_BASE_CLASSES } from "../ui/form-styles";
 import { CONTACT_FIELDS, CONTACT_FORM } from "../../data/contact";
 
 /**
  * Clases base de los controles de texto. Comparten borde, tipografía y
- * foco para que input y textarea no puedan divergir. `bg-light` sobre la
- * superficie clara del card define los campos por su borde (`line`), no
- * por contraste de fondo.
+ * foco para que input y textarea no puedan divergir, y se reutilizan
+ * desde `form-styles.ts` para que este formulario y el wizard de solicitud
+ * de cobertura compartan el mismo control.
  */
-const controlBase =
-  "w-full rounded-xl border border-line bg-light px-4 py-3 paragraph-md text-secondary placeholder-gray-400 transition-[border-color,box-shadow] duration-200 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40";
+const controlBase = CONTROL_BASE_CLASSES;
 ---
 
 <form
