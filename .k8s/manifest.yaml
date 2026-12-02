@@ -25,7 +25,7 @@ kind: Deployment
 metadata:
   labels:
     app.kubernetes.io/name: enlacesplaya-website
-    app.kubernetes.io/version: '1c03b2a'
+    app.kubernetes.io/version: '65c8620'
   name: enlacesplaya-website
   namespace: websites
 spec:
@@ -39,10 +39,10 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: enlacesplaya-website
-        app.kubernetes.io/version: '1c03b2a'
+        app.kubernetes.io/version: '65c8620'
     spec:
       containers:
-        - image: registry.digitalocean.com/munyaal-docr/enlaces/website:1c03b2a
+        - image: registry.digitalocean.com/munyaal-docr/enlaces/website:65c8620
           name: enlacesplaya-website
           ports:
             - containerPort: 8080
@@ -85,40 +85,6 @@ spec:
       secretName: enlacesplaya-com-mx-tls
   rules:
     - host: enlacesplaya.com.mx
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: enlacesplaya-website
-                port:
-                  number: 80
----
-# Host anterior del sitio. No sirve contenido: responde 301 al dominio nuevo
-# para no romper enlaces existentes. Usa el wildcard ya emitido en `websites`
-# (Certificate munyaal.com.mx, DNS01) y por eso no necesita cert propio.
-#
-# El redirect apunta a la raíz y no preserva el path: ingress-nginx >= 1.9
-# valida el valor de `permanent-redirect` y rechaza variables (`$request_uri`),
-# y los snippets están deshabilitados en el controller, así que no hay forma
-# declarativa de conservar el path sin agregar un workload de redirect aparte.
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: enlacesplaya-website-legacy
-  namespace: websites
-  annotations:
-    nginx.ingress.kubernetes.io/permanent-redirect: "https://enlacesplaya.com.mx"
-    nginx.ingress.kubernetes.io/permanent-redirect-code: "301"
-spec:
-  ingressClassName: nginx
-  tls:
-    - hosts:
-        - enlaces.munyaal.com.mx
-      secretName: munyaal-com-mx-tls
-  rules:
-    - host: enlaces.munyaal.com.mx
       http:
         paths:
           - path: /
