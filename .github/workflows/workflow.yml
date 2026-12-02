@@ -47,9 +47,9 @@ jobs:
     strategy:
       matrix:
         workspace:
-          - namespace: enlaces
-            deploy: website
-            container: website
+          - namespace: websites
+            deploy: enlacesplaya-website
+            container: enlacesplaya-website
     steps:
       # Checkout main branch with github task
       - name: "Checkout main"

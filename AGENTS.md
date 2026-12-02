@@ -210,13 +210,14 @@ not to invent pages to satisfy them.
 Push or PR to `main` → `.github/workflows/workflow.yml` builds `dockerfile.prod`
 (node 22.13 alpine → nginx 1.28 alpine serving `dist/` on port **8080**) →
 pushes `registry.digitalocean.com/munyaal-docr/enlaces/website:<sha7>` →
-`kubectl set image` + label patch + `rollout status` on deployment `website`
-in namespace `enlaces`.
+`kubectl set image` + label patch + `rollout status` on deployment
+`enlacesplaya-website` in namespace `websites`.
 
 - The image tag is the first 7 chars of the commit SHA; the deployment is also
   patched with an `app.kubernetes.io/version` label.
 - `.k8s/manifest.yaml` is the checked-in baseline (Deployment/Service/Ingress
-  for host `enlaces.munyaal.com.mx`, TLS secret `munyaal-com-mx-tls`).
+  named `enlacesplaya-website` in namespace `websites`, for host
+  `enlaces.munyaal.com.mx`, TLS secret `munyaal-com-mx-tls`).
 - `nginx/nginx.conf` is **minimal**: no SPA rewrite, `try_files $uri
   $uri/index.html =404`, and `error_page 404 /404.html`. Astro does not emit
   `404.html` (no `404.astro` exists), so unmatched routes fall back to nginx's
