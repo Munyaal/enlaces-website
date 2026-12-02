@@ -215,9 +215,18 @@ pushes `registry.digitalocean.com/munyaal-docr/enlaces/website:<sha7>` →
 
 - The image tag is the first 7 chars of the commit SHA; the deployment is also
   patched with an `app.kubernetes.io/version` label.
-- `.k8s/manifest.yaml` is the checked-in baseline (Deployment/Service/Ingress
-  named `enlacesplaya-website` in namespace `websites`, for host
-  `enlaces.munyaal.com.mx`, TLS secret `munyaal-com-mx-tls`).
+- `.k8s/manifest.yaml` is the checked-in baseline: `Certificate`
+  `enlacesplaya-com-mx-tls` (`ClusterIssuer/letsencrypt-prod`, validación
+  HTTP01 porque el DNS de `enlacesplaya.com.mx` vive en GoDaddy) + Deployment,
+  Service e Ingress `enlacesplaya-website` en namespace `websites` para el host
+  `enlacesplaya.com.mx`. El ingress redirige `www` al apex con
+  `from-to-www-redirect` (308 preservando path y query), y
+  `enlacesplaya-website-legacy` responde 301 desde `enlaces.munyaal.com.mx`
+  usando el wildcard `munyaal-com-mx-tls`.
+- `www.enlacesplaya.com.mx` **no** debe declararse como `rules.host` en ningún
+  ingress: nginx omite la annotation `from-to-www-redirect` en cuanto otro
+  ingress declara ese host (el solver HTTP01 temporal sí lo hace, por eso la
+  renovación funciona).
 - `nginx/nginx.conf` is **minimal**: no SPA rewrite, `try_files $uri
   $uri/index.html =404`, and `error_page 404 /404.html`. Astro does not emit
   `404.html` (no `404.astro` exists), so unmatched routes fall back to nginx's

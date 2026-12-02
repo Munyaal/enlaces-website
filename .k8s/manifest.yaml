@@ -1,9 +1,31 @@
+# Sitio web de Enlaces Playa — fuente de verdad del despliegue.
+# Namespace `websites` (2026-12): el Workload vive aquí, separado de las APIs
+# del namespace `enlaces`. El dominio canónico es enlacesplaya.com.mx, con DNS
+# en GoDaddy, por eso el certificado se valida por HTTP01 (el Issuer DNS01 del
+# cluster usa la API de DigitalOcean y no puede resolver esta zona).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: enlacesplaya-com-mx-tls
+  namespace: websites
+spec:
+  # El apex sirve el sitio y www solo redirige: ambos deben estar en el cert
+  # porque el redirect HTTPS->HTTPS lo exige.
+  dnsNames:
+    - enlacesplaya.com.mx
+    - www.enlacesplaya.com.mx
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: letsencrypt-prod
+  secretName: enlacesplaya-com-mx-tls
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   labels:
     app.kubernetes.io/name: enlacesplaya-website
-    app.kubernetes.io/version: 'c3e0ef5'
+    app.kubernetes.io/version: '1c03b2a'
   name: enlacesplaya-website
   namespace: websites
 spec:
@@ -17,10 +39,10 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: enlacesplaya-website
-        app.kubernetes.io/version: 'c3e0ef5'
+        app.kubernetes.io/version: '1c03b2a'
     spec:
       containers:
-        - image: registry.digitalocean.com/munyaal-docr/enlaces/website:c3e0ef5
+        - image: registry.digitalocean.com/munyaal-docr/enlaces/website:1c03b2a
           name: enlacesplaya-website
           ports:
             - containerPort: 8080
@@ -48,8 +70,53 @@ kind: Ingress
 metadata:
   name: enlacesplaya-website
   namespace: websites
+  annotations:
+    # Genera el 301 de www.<rules.host> hacia el apex. Requiere que el cert
+    # cubra ambos nombres, y que NINGÚN otro ingress declare host www (si lo
+    # hace, nginx omite la annotation). El ingress temporal del solver HTTP01
+    # declara www, así que durante la renovación el challenge pasa sin redirect.
+    nginx.ingress.kubernetes.io/from-to-www-redirect: "true"
 spec:
   ingressClassName: nginx
+  tls:
+    - hosts:
+        - enlacesplaya.com.mx
+        - www.enlacesplaya.com.mx
+      secretName: enlacesplaya-com-mx-tls
+  rules:
+    - host: enlacesplaya.com.mx
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: enlacesplaya-website
+                port:
+                  number: 80
+---
+# Host anterior del sitio. No sirve contenido: responde 301 al dominio nuevo
+# para no romper enlaces existentes. Usa el wildcard ya emitido en `websites`
+# (Certificate munyaal.com.mx, DNS01) y por eso no necesita cert propio.
+#
+# El redirect apunta a la raíz y no preserva el path: ingress-nginx >= 1.9
+# valida el valor de `permanent-redirect` y rechaza variables (`$request_uri`),
+# y los snippets están deshabilitados en el controller, así que no hay forma
+# declarativa de conservar el path sin agregar un workload de redirect aparte.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: enlacesplaya-website-legacy
+  namespace: websites
+  annotations:
+    nginx.ingress.kubernetes.io/permanent-redirect: "https://enlacesplaya.com.mx"
+    nginx.ingress.kubernetes.io/permanent-redirect-code: "301"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - enlaces.munyaal.com.mx
+      secretName: munyaal-com-mx-tls
   rules:
     - host: enlaces.munyaal.com.mx
       http:
@@ -61,7 +128,3 @@ spec:
                 name: enlacesplaya-website
                 port:
                   number: 80
-  tls:
-    - hosts:
-        - enlaces.munyaal.com.mx
-      secretName: munyaal-com-mx-tls
