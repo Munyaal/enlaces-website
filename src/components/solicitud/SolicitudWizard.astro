@@ -2,7 +2,7 @@
 /**
  * SolicitudWizard.astro
  *
- * Asistente de solicitud de cobertura en tres pasos (paquete → ubicación →
+ * Asistente de solicitud de cobertura en tres pasos (ubicación → paquete →
  * datos). Es un formulario client-side que termina abriendo WhatsApp con el
  * mensaje ya armado y, cuando el CRM esté activo, hace un `POST` en paralelo
  * (ver `src/utils/lead-sinks.ts`).
@@ -17,7 +17,7 @@
  *   - No lleva `data-reveal` en ningún control: el reveal de la sección no
  *     debe dejar un input invisible. Solo la card se anima.
  *   - Los pasos se muestran/ocultan con `hidden` (sin transición).
- *   - Paso 2 es "mapa primero": con key + Map ID el mapa es el protagonista
+ *   - Paso 1 es "mapa primero": con key + Map ID el mapa es el protagonista
  *     (pin fijo + búsqueda + tarjeta); el formulario manual es el respaldo.
  */
 import { Icon } from "astro-icon/components";
@@ -45,8 +45,8 @@ const FIELD_LABEL = FIELD_LABEL_CLASSES;
 const FIELD_HELPER = FIELD_HELPER_CLASSES;
 const FIELD_ERROR = FIELD_ERROR_CLASSES;
 const TITULOS = [
-  SOLICITUD_COPY.titulos.paquete,
   SOLICITUD_COPY.titulos.ubicacion,
+  SOLICITUD_COPY.titulos.paquete,
   SOLICITUD_COPY.titulos.datos,
 ];
 ---
@@ -85,8 +85,8 @@ const TITULOS = [
       </header>
 
       <form id="solicitud-form" class="mt-6" novalidate>
-        <!-- Paso 1 · Paquete -->
-        <div data-paso="1" class="space-y-5 sm:min-h-[580px]">
+        <!-- Paso 2 · Paquete -->
+        <div data-paso="2" class="space-y-5 lg:min-h-[660px]" hidden>
           <div
             role="tablist"
             aria-label="Tecnología de Internet"
@@ -102,7 +102,7 @@ const TITULOS = [
                   aria-controls={`solicitud-panel-${tecnologia.id}`}
                   data-tecnologia={tecnologia.id}
                   tabindex={index === 0 ? 0 : -1}
-                  class="min-h-10 flex-1 cursor-pointer rounded-full px-4 py-2 paragraph-sm font-semibold text-light/80 transition-colors duration-200 hover:text-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent aria-selected:bg-primary aria-selected:text-secondary"
+                  class="min-h-11 flex-1 cursor-pointer rounded-full px-4 py-2 paragraph-sm font-semibold text-light/80 transition-colors duration-200 hover:text-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent aria-selected:bg-primary aria-selected:text-secondary lg:min-h-10"
                 >
                   {tecnologia.label}
                 </button>
@@ -118,15 +118,15 @@ const TITULOS = [
                 aria-labelledby={`solicitud-tab-${tecnologia.id}`}
                 hidden={index !== 0}
               >
-                <div class="mt-4 grid gap-4 sm:grid-cols-3">
+                <div class="mt-5 grid gap-4 sm:mt-4 sm:grid-cols-2 lg:grid-cols-3">
                   {
                     opciones.map((opcion) => (
                       <label
                         class:list={[
                           "relative flex cursor-pointer flex-col rounded-3xl border p-5 pt-8 text-center shadow-2xl transition-colors duration-200 sm:p-6 sm:pt-9",
                           opcion.destacado
-                            ? "border-accent/40 bg-white/10 hover:border-accent"
-                            : "border-white/10 bg-white/5 hover:border-accent/50",
+                            ? "border-transparent bg-secondary text-light hover:border-accent"
+                            : "border-line bg-light text-secondary hover:border-accent",
                           "has-[:checked]:border-accent has-[:checked]:ring-2 has-[:checked]:ring-accent/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent",
                         ]}
                       >
@@ -145,8 +145,7 @@ const TITULOS = [
                           instalacion={opcion.instalacion}
                           icon={PLAN_ICONO[opcion.tecnologiaId]}
                           destacado={opcion.destacado}
-                          tone="dark"
-                          compact
+                          tone="light"
                         />
                       </label>
                     ))
@@ -156,19 +155,19 @@ const TITULOS = [
             ))
           }
 
-          <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-4 transition-colors duration-200 hover:border-accent/50 has-[:checked]:border-accent has-[:checked]:ring-2 has-[:checked]:ring-accent/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
+          <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-light p-4 text-secondary transition-colors duration-200 hover:border-accent has-[:checked]:border-accent has-[:checked]:ring-2 has-[:checked]:ring-accent/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
             <input type="radio" name="plan" value="asesoria" class="peer sr-only" />
             <span
               aria-hidden="true"
-              class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-light transition-colors duration-200 peer-checked:bg-accent peer-checked:text-secondary"
+              class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-secondary/5 text-secondary transition-colors duration-200 peer-checked:bg-accent peer-checked:text-secondary"
             >
               <Icon name="user" class="h-6 w-6" />
             </span>
             <span>
-              <span class="block paragraph-sm font-semibold text-light">
+              <span class="block paragraph-sm font-semibold text-secondary">
                 {SOLICITUD_COPY.asesoria.titulo}
               </span>
-              <span class="block paragraph-xs text-light/70">
+              <span class="block paragraph-xs text-secondary/70">
                 {SOLICITUD_COPY.asesoria.descripcion}
               </span>
             </span>
@@ -182,8 +181,8 @@ const TITULOS = [
           </p>
         </div>
 
-        <!-- Paso 2 · Ubicación -->
-        <div data-paso="2" class="space-y-6 sm:min-h-[580px]" hidden>
+        <!-- Paso 1 · Ubicación -->
+        <div data-paso="1" class="space-y-6 lg:min-h-[660px]">
           <!-- Bloque A · mapa (protagonista) -->
           <div id="solicitud-bloque-mapa" hidden={!MAPS_INTERACTIVE_ENABLED}>
             <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-light">
@@ -204,7 +203,7 @@ const TITULOS = [
                     type="text"
                     autocomplete="off"
                     placeholder={SOLICITUD_COPY.busqueda.placeholder}
-                    class="w-full rounded-xl border border-line bg-light py-2.5 pl-10 pr-3 paragraph-sm text-secondary placeholder-gray-400 shadow-md transition-colors duration-200 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+                    class="w-full rounded-xl border border-line bg-light py-2.5 pl-10 pr-3 text-base text-secondary placeholder-gray-400 shadow-md transition-colors duration-200 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                   />
                 </div>
                 <button
@@ -212,7 +211,7 @@ const TITULOS = [
                   type="button"
                   aria-label={SOLICITUD_COPY.ubicacionActual}
                   title={SOLICITUD_COPY.ubicacionActual}
-                  class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-light text-secondary shadow-md transition-colors duration-200 hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                  class="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line bg-light text-secondary shadow-md transition-colors duration-200 hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 lg:h-10 lg:w-10"
                 >
                   <Icon name="map-pin-check" class="h-5 w-5" />
                 </button>
@@ -248,7 +247,7 @@ const TITULOS = [
                 <button
                   id="solicitud-manual-link"
                   type="button"
-                  class="mt-1 rounded paragraph-xs font-semibold text-primary-on-light underline-offset-4 transition-colors duration-150 hover:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  class="mt-1 inline-flex min-h-9 items-center rounded paragraph-xs font-semibold text-primary-on-light underline-offset-4 transition-colors duration-150 hover:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   {SOLICITUD_COPY.manual.enlace}
                 </button>
@@ -263,9 +262,10 @@ const TITULOS = [
             <button
               id="solicitud-mapa-link"
               type="button"
-              class="rounded paragraph-sm font-semibold text-accent underline-offset-4 transition-colors duration-150 hover:text-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              class="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-white/20 px-4 py-2 paragraph-sm font-semibold text-light transition-colors duration-200 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               hidden
             >
+              <Icon name="map-pin" class="h-4 w-4 text-accent" aria-hidden="true" />
               {SOLICITUD_COPY.manual.usarMapa}
             </button>
 
@@ -338,7 +338,7 @@ const TITULOS = [
         </div>
 
         <!-- Paso 3 · Datos y resumen -->
-        <div data-paso="3" class="space-y-5 sm:min-h-[580px]" hidden>
+        <div data-paso="3" class="space-y-5 lg:min-h-[660px]" hidden>
           <div class="grid gap-6 lg:grid-cols-2 lg:gap-8">
             <div class="space-y-5">
               <div>
@@ -384,13 +384,13 @@ const TITULOS = [
                   <dt class="paragraph-xs font-bold uppercase tracking-[0.14em] text-light/70">
                     {SOLICITUD_COPY.resumen.domicilio}
                   </dt>
-                  <dd class="flex items-start justify-end gap-2 text-right">
-                    <span id="solicitud-resumen-domicilio" class="paragraph-sm text-light">
+                  <dd class="flex min-w-0 items-start justify-end gap-2 text-right">
+                    <span id="solicitud-resumen-domicilio" class="paragraph-sm break-words text-light">
                     </span>
                     <button
                       type="button"
                       data-editar-paso="2"
-                      class="shrink-0 rounded paragraph-xs font-semibold text-accent underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      class="shrink-0 rounded px-1 py-1 paragraph-xs font-semibold text-accent underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                       {SOLICITUD_COPY.resumen.editar}
                     </button>
@@ -400,13 +400,13 @@ const TITULOS = [
                   <dt class="paragraph-xs font-bold uppercase tracking-[0.14em] text-light/70">
                     {SOLICITUD_COPY.resumen.plan}
                   </dt>
-                  <dd class="flex items-start justify-end gap-2 text-right">
-                    <span id="solicitud-resumen-plan" class="paragraph-sm text-light">
+                  <dd class="flex min-w-0 items-start justify-end gap-2 text-right">
+                    <span id="solicitud-resumen-plan" class="paragraph-sm break-words text-light">
                     </span>
                     <button
                       type="button"
                       data-editar-paso="1"
-                      class="shrink-0 rounded paragraph-xs font-semibold text-accent underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      class="shrink-0 rounded px-1 py-1 paragraph-xs font-semibold text-accent underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                       {SOLICITUD_COPY.resumen.editar}
                     </button>
@@ -416,7 +416,7 @@ const TITULOS = [
                   <dt class="paragraph-xs font-bold uppercase tracking-[0.14em] text-light/70">
                     {SOLICITUD_COPY.resumen.contacto}
                   </dt>
-                  <dd id="solicitud-resumen-contacto" class="paragraph-sm text-right text-light">
+                  <dd id="solicitud-resumen-contacto" class="paragraph-sm break-words text-right text-light">
                   </dd>
                 </div>
               </dl>
@@ -443,12 +443,12 @@ const TITULOS = [
             variant="orange"
             size="md"
             iconTrailing="arrow-right"
-            class="w-full sm:w-auto"
+            class="w-full sm:w-auto sm:ml-auto"
           >
             {SOLICITUD_COPY.continuar}
           </Button>
 
-          <div id="solicitud-enviar-wrap" hidden>
+          <div id="solicitud-enviar-wrap" class="sm:ml-auto" hidden>
             <Button
               as="button"
               type="submit"
@@ -541,8 +541,8 @@ const TITULOS = [
   const $ = (id: string): HTMLElement | null => document.getElementById(id);
 
   const TITULOS = [
-    SOLICITUD_COPY.titulos.paquete,
     SOLICITUD_COPY.titulos.ubicacion,
+    SOLICITUD_COPY.titulos.paquete,
     SOLICITUD_COPY.titulos.datos,
   ];
 
@@ -729,7 +729,9 @@ const TITULOS = [
       }
 
       mapaApi = api;
-      alternarModo("mapa");
+      // Respeta la elección del usuario: si ya pasó a manual, se queda ahí y
+      // el botón "Volver al mapa" se hace visible en cuanto existe `mapaApi`.
+      alternarModo(modo);
 
       // Restaurar la ubicación del borrador, si la había.
       if (direccionMapa.lat != null && direccionMapa.lng != null) {
@@ -841,24 +843,7 @@ const TITULOS = [
     /* ---------- validación ---------- */
 
     const validarPaso1 = (): boolean => {
-      // Paso 1: paquete.
-      const error = $("solicitud-plan-error");
-      if (!planSeleccionado()) {
-        if (error) {
-          error.textContent = "Elige un paquete.";
-          error.hidden = false;
-        }
-        return false;
-      }
-      if (error) {
-        error.textContent = "";
-        error.hidden = true;
-      }
-      return true;
-    };
-
-    const validarPaso2 = (): boolean => {
-      // Paso 2: ubicación.
+      // Paso 1: ubicación.
       limpiarErroresDe(["direccion", "colonia", "ciudad"]);
 
       const mapaError = $("solicitud-mapa-error");
@@ -892,6 +877,23 @@ const TITULOS = [
       return Object.keys(errores).length === 0;
     };
 
+    const validarPaso2 = (): boolean => {
+      // Paso 2: paquete.
+      const error = $("solicitud-plan-error");
+      if (!planSeleccionado()) {
+        if (error) {
+          error.textContent = "Elige un paquete.";
+          error.hidden = false;
+        }
+        return false;
+      }
+      if (error) {
+        error.textContent = "";
+        error.hidden = true;
+      }
+      return true;
+    };
+
     const validarPaso3 = (): boolean => {
       const errores = validarDatos(
         valor("solicitud-nombre"),
@@ -914,8 +916,8 @@ const TITULOS = [
     const mostrarPaso = (n: number, { anunciar = true } = {}): void => {
       paso = n;
 
-      pasos.forEach((el, index) => {
-        el.hidden = index + 1 !== n;
+      pasos.forEach((el) => {
+        el.hidden = Number(el.dataset.paso) !== n;
       });
 
       if (leyenda) leyenda.textContent = `Paso ${n} de ${total}`;

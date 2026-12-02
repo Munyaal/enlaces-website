@@ -94,7 +94,7 @@ export const SUBMIT_LABEL = CRM_ENABLED
 
 /** Copias del wizard. Se referencian desde el script, no se duplican. */
 export const SOLICITUD_COPY = {
-  pasos: ["Paquete", "Ubicación", "Datos"],
+  pasos: ["Ubicación", "Paquete", "Datos"],
   titulos: {
     ubicacion: "¿Dónde instalamos?",
     paquete: "Elige tu paquete",
@@ -141,7 +141,7 @@ export const SOLICITUD_COPY = {
   },
   manual: {
     enlace: "Escribir la dirección manualmente",
-    usarMapa: "Usar el mapa",
+    usarMapa: "Volver al mapa",
   },
   mapaError: "Ubica tu domicilio en el mapa o escríbelo manualmente.",
   asesoria: {

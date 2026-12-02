@@ -74,7 +74,7 @@ const iconWrapperClasses = compact
 
 const megasClases = [
   "font-display leading-none font-bold",
-  compact ? "text-[2.75rem] sm:text-[3.25rem]" : oscuro ? "text-[4rem] sm:text-[5rem]" : "text-[4rem] sm:text-[6rem]",
+  compact ? "text-[2.5rem] sm:text-[3.25rem]" : oscuro ? "text-[4rem] sm:text-[5rem]" : "text-[4rem] sm:text-[6rem]",
   oscuro || destacado ? "text-light" : "text-secondary",
 ];
 
@@ -85,7 +85,7 @@ const megasLabelClases = [
 
 const priceBoxClases = [
   "rounded-2xl",
-  compact ? "mt-3 px-3 py-3" : "mt-4 px-4 py-4",
+  compact ? "mt-2 px-3 py-2.5 sm:mt-3 sm:py-3" : "mt-4 px-4 py-4",
   oscuro
     ? destacado
       ? "bg-white/10"
@@ -107,13 +107,13 @@ const priceValueClases = [
 
 const regularClases = [
   "paragraph-xs line-through",
-  compact ? "mt-2" : "mt-3",
+  compact ? "mt-1.5 sm:mt-2" : "mt-3",
   oscuro ? "text-light/60" : destacado ? "text-light/70" : "text-secondary/70",
 ];
 
 const installClases = [
   "paragraph-md font-semibold",
-  compact ? "mt-2" : "mt-3",
+  compact ? "mt-1.5 sm:mt-2" : "mt-3",
   oscuro || destacado ? "text-light" : "text-secondary",
 ];
 ---
