@@ -16,8 +16,9 @@
  *     (p. ej. /nosotros) para no partir el H1 ni taparlo con el navbar.
  *   - El header es una columna flex y el contenedor interno usa `flex-1`
  *     + `justify-center`; un `h-full` no resolvería contra un `min-h`.
- *   - `pt-24` (96px) libra el navbar fijo (64px móvil / 88px desktop);
- *     el `mt-16 sm:mt-20` anterior era el parche que inflaba el alto.
+ *   - `pt-24 md:pt-32` (96px / 128px) libra el navbar fijo (64px móvil /
+ *     108px desktop); el `mt-16 sm:mt-20` anterior era el parche que
+ *     inflaba el alto.
  *
  * Props:
  *   - scope:            valor de `data-reveal-scope`/`data-page-hero`.
@@ -95,7 +96,7 @@ const headerClasses = [
   </div>
 
   <div
-    class="relative mx-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center px-6 pt-24 pb-10"
+    class="relative mx-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center px-6 pt-24 pb-10 md:pt-32"
   >
     <div class="w-full text-center">
       <h1

@@ -18,9 +18,10 @@ import GoogleTagManagerNoScript from "../components/layout/GoogleTagManagerNoScr
  *                  marca y texto claro para páginas de documento
  *                  (legales, ayuda) que no usan `PageHero`.
  *
- * `surface="dark"` añade `pt-24` porque el navbar es `fixed`: sin ese
- * respiro el `<h1>` queda debajo del navbar. 96px libra los 64px de
- * móvil y los 88px de desktop.
+ * `surface="dark"` añade `pt-24 md:pt-32` porque el navbar es `fixed`: sin
+ * ese respiro el `<h1>` queda debajo del navbar. 96px libran los 64px de
+ * móvil; 128px libran los 108px de desktop (la columna de CTAs del navbar
+ * es más alta que el logo).
  */
 interface Props {
   title: string;
@@ -31,7 +32,8 @@ interface Props {
 
 const { title, description, keywords, surface = "light" } = Astro.props;
 
-const mainClasses = surface === "dark" ? "bg-secondary text-light pt-24" : undefined;
+const mainClasses =
+  surface === "dark" ? "bg-secondary text-light pt-24 md:pt-32" : undefined;
 ---
 
 <!doctype html>
