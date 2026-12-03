@@ -2,8 +2,12 @@
 import { Icon } from "astro-icon/components";
 import { Image } from "astro:assets";
 import logoEnlaces from "../../assets/images/brand/logotipo-enlaces-playa-blanco.webp";
+import Button from "../ui/Button.astro";
 import { NAV_CTA, NAV_LINKS, NAV_URLS } from "../../data/navigation";
 import { TELEFONO_PRINCIPAL } from "../../data/site";
+// El botón de acceso al Portal de Cliente reutiliza la misma definición que
+// el footer (`PORTAL_CLIENTE`) para que copy, href y etiqueta no se separen.
+import { PORTAL_CLIENTE } from "../../data/footer";
 
 const currentPath = Astro.url.pathname.replace(/\/+$/, "") || "/";
 
@@ -18,9 +22,7 @@ const isActive = (href: string): boolean => currentPath === href;
 ---
 
 <!-- py-10 lg:py-16 -->
-<header
-  class="fixed inset-x-0 top-0 z-50 bg-secondary/80 backdrop-blur transition-colors duration-300 focus-within:backdrop-blur-none focus-within:bg-secondary md:hover:bg-secondary md:hover:backdrop-blur-none"
->
+<header class="fixed inset-x-0 top-0 z-50 bg-secondary/80 backdrop-blur transition-colors duration-300 focus-within:backdrop-blur-none focus-within:bg-secondary md:hover:bg-secondary md:hover:backdrop-blur-none">
   <div class="mx-auto w-full max-w-7xl">
     <nav
       class="flex items-center justify-between gap-4 px-6 py-3"
@@ -67,14 +69,39 @@ const isActive = (href: string): boolean => currentPath === href;
         </svg>
       </button>
 
-      {/* Contenedor de links + CTA */}
+      {/*
+        Botón del Portal de Cliente + menú. En móvil el botón vive dentro
+        del panel del hamburguesa (arriba de los links); en desktop el panel
+        pasa a columna y el botón queda encima de los links, alineado a la
+        derecha (`items-end`).
+
+        El `div` con `contents` no genera caja en móvil: sus hijos (links y
+        teléfono) siguen siendo hijos de la columna del panel. En desktop se
+        vuelve fila con `gap-6`, que es la separación links/teléfono.
+
+        No se duplica el botón a propósito: así el script de cierre del menú
+        (`closest("a")`) también lo cierra al pulsarlo y solo hay un CTA en
+        el DOM.
+      */}
       <div
         id="primary-menu"
-        class="absolute inset-x-0 top-full mt-2 hidden flex-col gap-3 rounded-2xl border border-white/10 bg-secondary/90 p-4 shadow-lg backdrop-blur md:static md:mt-0 md:flex md:flex-row md:items-center md:justify-end md:gap-6 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none md:rounded-none"
+        class="absolute inset-x-0 top-full mt-2 hidden flex-col gap-3 rounded-2xl border border-white/10 bg-secondary/90 p-4 shadow-lg backdrop-blur md:static md:mt-0 md:flex md:flex-col md:items-end md:gap-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none md:rounded-none"
       >
-        <ul class="flex flex-col gap-1 md:flex-row md:items-center md:gap-2">
-          {
-            NAV_LINKS.map((link) => (
+        <Button
+          as="a"
+          href={PORTAL_CLIENTE.href}
+          variant="navy"
+          target="_blank"
+          icon="user"
+          size="sm"
+          class="self-start md:self-auto"
+        >
+          {PORTAL_CLIENTE.label}
+        </Button>
+
+        <div class="contents md:flex md:items-center md:gap-6">
+          <ul class="flex flex-col gap-1 md:flex-row md:items-center md:gap-2">
+            {NAV_LINKS.map((link) => (
               <li>
                 <a
                   href={link.href}
@@ -87,17 +114,17 @@ const isActive = (href: string): boolean => currentPath === href;
                   {link.label}
                 </a>
               </li>
-            ))
-          }
-        </ul>
+            ))}
+          </ul>
 
-        <a
-          href={NAV_CTA.href}
-          aria-label={`Llamar a Enlaces Playa al ${TELEFONO_PRINCIPAL.value}`}
-          class="inline-flex items-center justify-center rounded-full bg-primary p-2 text-sm font-bold text-dark shadow-md transition-transform motion-safe:hover:scale-[1.03] md:ml-2"
-        >
-          <Icon name="phone" class="w-6 h-5 text-light" />
-        </a>
+          <a
+            href={NAV_CTA.href}
+            aria-label={`Llamar a Enlaces Playa al ${TELEFONO_PRINCIPAL.value}`}
+            class="inline-flex items-center justify-center rounded-full bg-primary p-2 text-sm font-bold text-dark shadow-md transition-transform motion-safe:hover:scale-[1.03]"
+          >
+            <Icon name="phone" class="w-6 h-5 text-light" />
+          </a>
+        </div>
       </div>
     </nav>
   </div>
