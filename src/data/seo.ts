@@ -58,8 +58,8 @@ export const SOCIAL_META = {
 
 /** Ciudades declaradas en `areaServed` de los servicios. */
 export const AREA_SERVED = [
-  { "@type": "City", name: "Cancún" },
   { "@type": "City", name: "Playa del Carmen" },
+  { "@type": "City", name: "Puerto morelos" },
   { "@type": "City", name: "Tulum" },
 ] as const;
 
