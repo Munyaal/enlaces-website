@@ -2,22 +2,27 @@
 /**
  * GoogleTagManagerNoScript.astro
  *
- * Bloque <noscript> complementario al script de <head> (GoogleTagManager.astro).
- * Se coloca inmediatamente después de la apertura de <body> en Layout.astro
- * para garantizar que GTM pueda rastrear a los usuarios con JavaScript
- * deshabilitado.
+ * Bloque <noscript> complementario al script de <head>
+ * (`GoogleTagManager.astro`). Se renderiza inmediatamente después de abrir
+ * <body> en `Layout.astro`: si se mueve al final del documento, GTM no puede
+ * registrar a los usuarios con JavaScript deshabilitado.
  *
- * El ID del contenedor está fijo (GTM-NBVFFCM8) por decisión de proyecto.
+ * El `iframe` debe conservar `height`/`width` en 0 y `display:none`, tal como
+ * indica la guía oficial: sin eso aparece un hueco visible en el layout.
+ *
+ * El ID va fijo por decisión de alcance (igual que en `GoogleTagManager.astro`).
  */
+const GTM_ID = "GTM-NBVFFCM8";
 ---
 
-<!-- Google Tag Manager -->
+<!-- Google Tag Manager (noscript) -->
 <noscript>
   <iframe
-    src="https://www.googletagmanager.com/ns.html?id=GTM-NBVFFCM8"
+    src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
     height="0"
     width="0"
     style="display:none;visibility:hidden"
+    title="Google Tag Manager"
   ></iframe>
 </noscript>
-<!-- End Google Tag Manager -->
+<!-- End Google Tag Manager (noscript) -->

@@ -3,19 +3,26 @@
  * GoogleTagManager.astro
  *
  * Script de inicialización de Google Tag Manager (GTM) que se inserta dentro
- * de <head>. Usa el patrón recomendado por la documentación oficial de GTM:
- * un push a `dataLayer` con `gtm.start`, seguido de la carga asíncrona de
- * `gtm.js`.
+ * de <head>, lo más arriba posible (requisito de la guía oficial para no
+ * perder eventos tempranos).
  *
- * El ID del contenedor está fijo (GTM-NBVFFCM8) por decisión de proyecto.
- * Se usa `is:inline` para que Astro NO procese el script (sin bundling,
- * sin minificación, sin extracción a archivo externo), tal como requiere
- * la guía oficial de GTM para evitar diferencias en el orden de ejecución.
+ * Decisiones:
+ * - `is:inline` es obligatorio: Astro no debe empaquetar, minificar ni mover
+ *   el snippet a un archivo externo. Cualquier transformación cambia el orden
+ *   de ejecución y GTM deja de ver el `gtm.start` antes de cargar `gtm.js`.
+ * - `define:vars` pasa el ID desde el frontmatter para tener una sola fuente
+ *   de verdad (`GTM_ID`) y no repetir el literal dentro del IIFE.
+ * - El ID va fijo por decisión de alcance: si se rota el contenedor, se edita
+ *   este archivo (mismo criterio que `GoogleAnalytics.astro`).
+ *
+ * El bloque <noscript> complementario vive en `GoogleTagManagerNoScript.astro`
+ * porque debe ir inmediatamente después de abrir <body>, no en el <head>.
  */
+const GTM_ID = "GTM-NBVFFCM8";
 ---
 
 <!-- Google Tag Manager -->
-<script is:inline>
+<script is:inline define:vars={{ GTM_ID }}>
   (function (w, d, s, l, i) {
     w[l] = w[l] || [];
     w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
@@ -25,6 +32,6 @@
     j.async = true;
     j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
     f.parentNode.insertBefore(j, f);
-  })(window, document, "script", "dataLayer", "GTM-NBVFFCM8");
+  })(window, document, "script", "dataLayer", GTM_ID);
 </script>
 <!-- End Google Tag Manager -->

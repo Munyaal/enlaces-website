@@ -63,6 +63,20 @@ Editing one does not update the other.
 `data/internet-hogar/faqs.ts` also feeds the page's `FAQPage` JSON-LD, so
 visible copy and structured data cannot drift — edit the data, not the markup.
 
+### Analítica: GTM es el único punto de carga
+
+`layout/GoogleTagManager.astro` (<head>) + `layout/GoogleTagManagerNoScript.astro`
+(justo después de `<body>`) son los dos únicos componentes de analítica,
+ambos con el contenedor `GTM-NBVFFCM8` fijo en una constante `GTM_ID`.
+
+- **No** se carga `gtag.js` directo. GA4 (`G-MEK4MF2Q8D`) se configura como
+  etiqueta **dentro** del contenedor de GTM. Cargar ambos duplica `page_view`
+  y eventos.
+- Los snippets deben ser `is:inline` (GTM exige el orden `dataLayer` →
+  `gtm.js`); `define:vars` solo sirve para inyectar `GTM_ID`.
+- Los eventos propios van por `dataLayer.push`, no por `gtag()`, y sin PII
+  (ver la regla de privacidad en `src/utils/lead.ts`).
+
 ### Images: `src/assets/` vs `public/`
 
 - **`src/assets/images/<area>/`** is the default. Import the file and render it
