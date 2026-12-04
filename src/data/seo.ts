@@ -37,6 +37,15 @@ export const DEFAULT_KEYWORDS =
  *
  * El sitio no genera imágenes por página: la misma tarjeta se anuncia en
  * todas las rutas, así que vive aquí y no en cada `Layout`.
+ *
+ * Contrato del asset (link previews de WhatsApp Business Platform):
+ *   - peso < 600 KB (objetivo práctico: < 300 KB),
+ *   - ancho >= 300 px y relación de aspecto <= 4:1,
+ *   - JPG/PNG recomendados; Meta no documenta WebP.
+ *
+ * Si se reemplaza por un archivo con otro formato o dimensiones hay que
+ * ajustar `url`, `width`, `height` y `type`: `BaseHead` emite
+ * `og:image:type` desde este objeto.
  */
 export const OG_IMAGE = {
   url: `${SITE_URL}/banner-enlaces-playa.webp`,
@@ -46,15 +55,11 @@ export const OG_IMAGE = {
   alt: "Enlaces Playa — Internet por fibra óptica y satelital en la Riviera Maya",
 } as const;
 
-/** Copy social fijo del sitio (no depende de la página). */
-export const SOCIAL_META = {
-  ogTitle: "Enlaces Playa | Internet en Playa del Carmen y la Riviera Maya",
-  ogDescription:
-    "Conectamos Playa del Carmen, Tulum, Bacalar y Puerto Morelos con internet por fibra óptica y antena satelital de alta velocidad.",
-  twitterTitle: "Enlaces Playa | Internet Rápido en la Riviera Maya",
-  twitterDescription:
-    "Fibra óptica y antena satelital en Playa del Carmen, Tulum, Bacalar y Puerto Morelos. Velocidad, estabilidad y cobertura garantizada.",
-} as const;
+/** Nombre del sitio que se anuncia en `og:site_name`. */
+export const OG_SITE_NAME = SITE.nombre;
+
+/** Locale Open Graph; el contenido del sitio es español de México. */
+export const OG_LOCALE = "es_MX";
 
 /** Ciudades declaradas en `areaServed` de los servicios. */
 export const AREA_SERVED = [

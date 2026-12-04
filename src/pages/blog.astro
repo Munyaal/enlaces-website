@@ -31,7 +31,13 @@ const posts = await getBlogPosts();
 const categories = getBlogCategories(posts);
 ---
 
-<Layout title={title} description={description} keywords={keywords}>
+<Layout
+  title={title}
+  description={description}
+  keywords={keywords}
+  ogTitle="Blog de Internet | Enlaces Playa"
+  ogDescription="Guías, consejos y novedades sobre internet para hogar y empresas en la Riviera Maya."
+>
   <script
     type="application/ld+json"
     is:inline

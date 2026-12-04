@@ -10,13 +10,17 @@ import GoogleTagManagerNoScript from "../components/layout/GoogleTagManagerNoScr
  * Layout.astro
  *
  * Props:
- *   - title:       obligatorio, título de la pestaña.
- *   - description: opcional, sobrescribe la descripción SEO por página.
- *   - keywords:    opcional, sobrescribe las keywords SEO por página.
- *   - surface:     superficie del contenido. "light" (default) deja el
- *                  fondo del body; "dark" pinta `<main>` con el azul de
- *                  marca y texto claro para páginas de documento
- *                  (legales, ayuda) que no usan `PageHero`.
+ *   - title:         obligatorio, título de la pestaña.
+ *   - description:   opcional, sobrescribe la descripción SEO por página.
+ *   - keywords:      opcional, sobrescribe las keywords SEO por página.
+ *   - ogTitle:       opcional, título de la tarjeta social. Default: `title`.
+ *   - ogDescription: opcional, descripción social corta (WhatsApp muestra
+ *                    ~2 líneas, ~80 caracteres). Default: `description`.
+ *   - ogType:        opcional, "website" (default) o "article".
+ *   - surface:       superficie del contenido. "light" (default) deja el
+ *                    fondo del body; "dark" pinta `<main>` con el azul de
+ *                    marca y texto claro para páginas de documento
+ *                    (legales, ayuda) que no usan `PageHero`.
  *
  * `surface="dark"` añade `pt-24 md:pt-32` porque el navbar es `fixed`: sin
  * ese respiro el `<h1>` queda debajo del navbar. 96px libran los 64px de
@@ -27,10 +31,21 @@ interface Props {
   title: string;
   description?: string;
   keywords?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogType?: "website" | "article";
   surface?: "light" | "dark";
 }
 
-const { title, description, keywords, surface = "light" } = Astro.props;
+const {
+  title,
+  description,
+  keywords,
+  ogTitle,
+  ogDescription,
+  ogType,
+  surface = "light",
+} = Astro.props;
 
 const mainClasses =
   surface === "dark" ? "bg-secondary text-light pt-24 md:pt-32" : undefined;
@@ -40,7 +55,14 @@ const mainClasses =
 <html lang="es">
   <head>
     <GoogleTagManager />
-    <BaseHead title={title} description={description} keywords={keywords} />
+    <BaseHead
+      title={title}
+      description={description}
+      keywords={keywords}
+      ogTitle={ogTitle}
+      ogDescription={ogDescription}
+      ogType={ogType}
+    />
   </head>
   <body class="text-dark font-sans">
     <GoogleTagManagerNoScript />

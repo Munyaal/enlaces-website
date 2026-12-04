@@ -73,6 +73,9 @@ const jsonLd = {
   title={post.data.title}
   description={post.data.description}
   keywords={post.data.keywords}
+  ogTitle={resolveDisplayTitle(post)}
+  ogDescription={post.data.summary}
+  ogType="article"
 >
   <script
     type="application/ld+json"

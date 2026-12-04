@@ -10,26 +10,45 @@
  * (navbar + contenido + footer) y delegar los metadatos a este componente.
  *
  * Props:
- *   - title:       obligatorio, título de la pestaña.
- *   - description: opcional, sobrescribe la descripción default del sitio.
- *   - keywords:    opcional, sobrescribe las keywords default del sitio.
+ *   - title:         obligatorio, título de la pestaña.
+ *   - description:   opcional, sobrescribe la descripción default del sitio.
+ *   - keywords:      opcional, sobrescribe las keywords default del sitio.
+ *   - ogTitle:       opcional, título social; por defecto usa `title`.
+ *   - ogDescription: opcional, descripción social corta; por defecto usa
+ *                    `description`. WhatsApp corta a ~2 líneas (~80
+ *                    caracteres) antes de truncar, así que conviene pasar un
+ *                    texto breve desde la página.
+ *   - ogType:        `website` (default) o `article` en posts del blog.
+ *
+ * Open Graph y Twitter comparten los mismos valores; Twitter cae a las
+ * etiquetas OG cuando faltan las propias, por lo que no hay copy duplicado.
  */
 import {
   DEFAULT_DESCRIPTION,
   DEFAULT_KEYWORDS,
   OG_IMAGE,
+  OG_LOCALE,
+  OG_SITE_NAME,
   SITE_URL,
-  SOCIAL_META,
 } from "../../data/seo";
 
 interface Props {
   title: string;
   description?: string;
   keywords?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogType?: "website" | "article";
 }
 
-const { title, description = DEFAULT_DESCRIPTION, keywords = DEFAULT_KEYWORDS } =
-  Astro.props;
+const {
+  title,
+  description = DEFAULT_DESCRIPTION,
+  keywords = DEFAULT_KEYWORDS,
+  ogTitle = title,
+  ogDescription = description,
+  ogType = "website",
+} = Astro.props;
 
 // Normaliza en un solo punto: quita la barra final que agrega el build
 // (`/nosotros/`), conserva la raíz exacta (`/`) y evita dobles slashes.
@@ -52,10 +71,12 @@ const canonicalUrl = new URL(pathname, SITE_URL).href;
 
 <link rel="canonical" href={canonicalUrl} />
 
-<meta property="og:type" content="website" />
+<meta property="og:type" content={ogType} />
+<meta property="og:site_name" content={OG_SITE_NAME} />
+<meta property="og:locale" content={OG_LOCALE} />
 <meta property="og:url" content={canonicalUrl} />
-<meta property="og:title" content={SOCIAL_META.ogTitle} />
-<meta property="og:description" content={SOCIAL_META.ogDescription} />
+<meta property="og:title" content={ogTitle} />
+<meta property="og:description" content={ogDescription} />
 <meta property="og:image" content={OG_IMAGE.url} />
 <meta property="og:image:width" content={String(OG_IMAGE.width)} />
 <meta property="og:image:height" content={String(OG_IMAGE.height)} />
@@ -64,7 +85,7 @@ const canonicalUrl = new URL(pathname, SITE_URL).href;
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:url" content={canonicalUrl} />
-<meta name="twitter:title" content={SOCIAL_META.twitterTitle} />
-<meta name="twitter:description" content={SOCIAL_META.twitterDescription} />
+<meta name="twitter:title" content={ogTitle} />
+<meta name="twitter:description" content={ogDescription} />
 <meta name="twitter:image" content={OG_IMAGE.url} />
 <meta name="twitter:image:alt" content={OG_IMAGE.alt} />

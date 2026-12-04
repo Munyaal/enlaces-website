@@ -39,12 +39,15 @@ codegen step and no pre-build task to run first.
   - `about/`, `blog/`, `internet-hogar/` — one folder per page area.
 - **`src/layouts/Layout.astro`** is the only page shell (Navbar + `<main>` +
   Footer + GTM). Props: `title` (required), `description`, `keywords`,
+  `ogTitle`, `ogDescription`, `ogType` (`"website"` default \| `"article"`),
   `surface` (`"light"` default \| `"dark"` = navy `<main>` + `pt-24` for
   document pages that skip `PageHero`).
   `BaseHead.astro` reads `SITE_URL` from `data/seo.ts` and builds the canonical
-  URL from the request path; **OG/Twitter copy, image + type are hardcoded
-  site-wide** (also in `data/seo.ts`), so per-page SEO work happens in JSON-LD,
-  not meta tags.
+  URL from the request path. `og:title`/`og:description` default to `title`/
+  `description`, así que cada ruta comparte su propio copy; pasa `ogTitle`/
+  `ogDescription` cuando el texto social deba ser más corto (WhatsApp muestra
+  ~2 líneas / ~80 caracteres). La **imagen y su tipo siguen siendo site-wide**
+  en `data/seo.ts`.
 - **`src/data/`** holds hardcoded content, nested by area:
   `data/home/{benefits,companies,plans}.ts`,
   `data/internet-hogar/{plans,faqs}.ts`, `data/testimonials.ts`.
@@ -84,6 +87,11 @@ ambos con el contenedor `GTM-NBVFFCM8` fijo en una constante `GTM_ID`.
 - **`public/`** is only for paths that must stay stable strings: `/fonts`
   (self-hosted `@font-face`), `/images/logos/*` (used by `companies.ts` and
   JSON-LD), `favicon.ico`, `banner-enlaces-playa.webp`, `llms.txt`.
+  `banner-enlaces-playa.webp` es la tarjeta de Open Graph / Twitter: debe pesar
+  **< 600 KB** (Meta descarta la imagen si lo supera; objetivo práctico
+  < 300 KB), medir ≥ 300 px de ancho con ratio ≤ 4:1. Si cambian formato o
+  dimensiones, actualiza `OG_IMAGE` en `data/seo.ts` (de ahí sale
+  `og:image:type`).
 
 ### Module boundary: `astro:content` never enters the client bundle
 
