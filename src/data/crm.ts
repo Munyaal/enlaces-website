@@ -1,36 +1,49 @@
 /**
- * Configuración de la captura de leads (CRM).
+ * Configuración de la captura de leads (CRM) de `/solicitar-cobertura`.
  *
- * El sitio es 100% estático y hoy **no tiene backend**, así que la captura
- * real del lado de la empresa no existe todavía. Este archivo es el "espacio"
- * donde se enchufa el CRM sin tocar ni un campo del formulario ni la UI:
+ * El sitio es 100% estático, así que el alta del lead se hace desde el
+ * navegador con un `fetch` POST silencioso contra la API Enlaces
+ * (`system/lead`). La UI nunca depende de esa respuesta: WhatsApp se abre
+ * primero y el POST corre en segundo plano (ver `utils/lead-sinks.ts`).
  *
- *   - Con `endpoint` vacío, `dispatchLead` solo abre WhatsApp con el mensaje
- *     ya armado. El lead se crea con su folio y viaja dentro del mensaje,
- *     pero no se persiste en la empresa.
- *   - Al pegar aquí la URL de intake del CRM, `CRM_ENABLED` pasa a `true` y
- *     `dispatchLead` hace un `POST` en paralelo a la apertura de WhatsApp.
- *     Si el POST falla, el lead queda en la cola local (`lead-outbox.ts`) y
- *     se reintenta en la siguiente visita del mismo dispositivo.
+ * El endpoint se elige por entorno:
+ *   - `astro dev` apunta al backend local (`http://localhost:4500/api`).
+ *   - `astro build` apunta a producción
+ *     (`https://api-ingresos-enlaces-playa.munyaal.app/api`).
+ *   - `PUBLIC_ENLACES_API_URL` permite sobreescribir la base en build
+ *     (staging, túneles, etc.) sin tocar este archivo.
  *
- * TODO(CRM): cuando exista el endpoint, actualizar también el texto de
- * `/aviso-de-privacidad` (finalidades, transferencias y encargados del
- * tratamiento) y reinstalar el campo `consent` en el lead.
- *
- * TODO(privacidad): el formulario ya no pide aceptación del aviso de
- * privacidad (aún no está listo). Al publicarlo, reinstalar el checkbox y el
- * campo `consent` en `Lead` (accepted/version/acceptedAt).
- *
- * Seguridad: `endpoint` es una URL pública sujeta a CORS y rate limit del
- * lado del receptor. **Nunca** poner una API key secreta aquí: viaja en el
- * bundle del cliente.
+ * Seguridad: la base es pública por diseño y viaja en el bundle del cliente.
+ * No poner aquí llaves secretas; la protección real vive en el backend
+ * (CORS, rate limit y validación).
  */
+const CRM_API = {
+  /** Backend local (`enlaces-backend` vía Docker en el puerto 4500). */
+  dev: "http://localhost:4500/api",
+  /** API Enlaces en producción. */
+  prod: "https://api-ingresos-enlaces-playa.munyaal.app/api",
+} as const;
+
+/** Ruta del alta de leads en la API Enlaces. */
+const CRM_PATH = "/system/lead";
+
+/** Override opcional de la base, definido en tiempo de build. */
+const OVERRIDE = import.meta.env.PUBLIC_ENLACES_API_URL?.trim();
+
+/** Base de la API Enlaces (sin slash final). */
+export const API_ENLACES_URL = (
+  OVERRIDE || (import.meta.env.DEV ? CRM_API.dev : CRM_API.prod)
+).replace(/\/+$/, "");
+
+/** Endpoint final del alta silenciosa de leads. */
+export const LEAD_ENDPOINT = `${API_ENLACES_URL}${CRM_PATH}`;
+
 export const CRM = {
-  /** URL de intake del CRM. Vacío = captura deshabilitada. */
-  endpoint: "",
-  /** Contrato del payload. Subir cuando cambie la forma de `Lead`. */
-  schemaVersion: 3,
-  /** Tiempo máximo de espera del POST antes de encolar el lead. */
+  /** URL de intake del CRM. */
+  endpoint: LEAD_ENDPOINT,
+  /** Contrato del payload interno. Subir cuando cambie la forma de `Lead`. */
+  schemaVersion: 4,
+  /** Tiempo máximo de espera del POST antes de abandonarlo en silencio. */
   timeoutMs: 8000,
 } as const;
 

@@ -5,8 +5,9 @@
  * que lo construyen, validan y convierten a mensaje de WhatsApp.
  *
  * Es client-safe (no importa `astro:content`): lo usa el `<script>` del
- * wizard. El contrato de `Lead` es la forma que el futuro CRM va a recibir
- * por HTTP; `schemaVersion` permite versionarlo sin romper la UI.
+ * wizard. `Lead` es el modelo interno; `lead-sinks.ts` lo traduce al
+ * contrato `CrmLeadPayload` que recibe la API Enlaces. `schemaVersion`
+ * permite versionar el modelo sin romper la UI.
  *
  * Reglas de privacidad que no deben romperse:
  *   - El mensaje de WhatsApp y el POST son los únicos lugares donde viajan
@@ -29,6 +30,8 @@ export interface UbicacionLead {
   colonia: string;
   ciudad: CiudadId | "";
   referencias?: string;
+  /** Dirección completa tal como la devuelve Places (`formatted_address`). */
+  direccionCompleta?: string;
   lat?: number;
   lng?: number;
   placeId?: string;
@@ -39,12 +42,14 @@ export interface PlanSeleccionLead {
   tecnologiaId: string;
   tecnologiaLabel: string;
   planId: string;
+  /** Key del catálogo del CRM (`fibra-conecta`, `antena-60`, …). */
+  planKey: string;
   nombre: string;
   megas: number;
   prontoPago: string;
 }
 
-/** Payload canónico que recibe el CRM y del que sale el mensaje. */
+/** Modelo interno del wizard; de aquí salen el mensaje y el payload del CRM. */
 export interface Lead {
   id: string;
   schemaVersion: number;
@@ -57,7 +62,7 @@ export interface Lead {
     referrer?: string;
     landingPath: string;
   };
-  contact: { nombre: string; whatsapp: string };
+  contact: { nombre: string; whatsapp: string; email: string };
   location: UbicacionLead;
   plan: PlanSeleccionLead | null;
 }
@@ -108,7 +113,7 @@ const buildAttribution = (): Lead["attribution"] => {
  */
 export const crearLead = (input: {
   source: LeadSource;
-  contact: { nombre: string; whatsapp: string };
+  contact: { nombre: string; whatsapp: string; email: string };
   location: UbicacionLead;
   plan: PlanSeleccionLead | null;
 }): Lead => {
@@ -124,6 +129,7 @@ export const crearLead = (input: {
     contact: {
       nombre: input.contact.nombre.trim(),
       whatsapp: normalizarWhatsapp(input.contact.whatsapp),
+      email: input.contact.email.trim(),
     },
     location: input.location,
     plan: input.plan,
@@ -142,6 +148,10 @@ export const buildWhatsAppMessage = (lead: Lead): string => {
     `Nombre: ${lead.contact.nombre}`,
     `WhatsApp: ${lead.contact.whatsapp}`,
   ];
+
+  if (lead.contact.email) {
+    lineas.push(`Correo: ${lead.contact.email}`);
+  }
 
   lineas.push(
     lead.plan
@@ -191,19 +201,49 @@ export const validarUbicacion = (datos: {
   return errores;
 };
 
-/** Valida el paso de datos (nombre, WhatsApp y consentimiento). */
+/** Valida el paso de datos (nombre, correo y WhatsApp). */
 export const validarDatos = (
   nombre: string,
   whatsapp: string,
+  email: string,
 ): ErroresCampo => {
   const errores: ErroresCampo = {};
+  const correo = email.trim();
 
   if (nombre.trim().length < 3) {
     errores.nombre = "Escribe tu nombre completo.";
+  }
+  if (!correo) {
+    errores.correo = "Escribe tu correo electrónico.";
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+    errores.correo = "Escribe un correo válido.";
   }
   if (normalizarWhatsapp(whatsapp).length !== 10) {
     errores.whatsapp = "Escribe un WhatsApp de 10 dígitos.";
   }
 
   return errores;
+};
+
+/**
+ * Recupera el id de usuario desde el `code` ofuscado del query string.
+ *
+ * La app de Enlaces genera el enlace con `btoa(String(id))`, así que aquí se
+ * aplica la operación inversa (`atob`) y se valida que el resultado sea un
+ * entero positivo. Sin `code` (o con un valor inválido) devuelve `undefined`
+ * y el payload del CRM simplemente omite `user`.
+ */
+export const usuarioDesdeQuery = (search: string): number | undefined => {
+  const code = new URLSearchParams(search).get("code");
+  if (!code) return undefined;
+
+  try {
+    const texto = atob(code).trim();
+    if (!/^\d+$/.test(texto)) return undefined;
+
+    const id = Number(texto);
+    return Number.isSafeInteger(id) && id > 0 ? id : undefined;
+  } catch {
+    return undefined;
+  }
 };

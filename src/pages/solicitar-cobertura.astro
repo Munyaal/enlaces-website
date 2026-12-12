@@ -3,9 +3,9 @@
  * Página de solicitud de cobertura (`/solicitar-cobertura`).
  *
  * Es la entrada del flujo de conversión: el usuario elige su paquete, ubica
- * su domicilio y deja nombre + WhatsApp; el envío abre WhatsApp con el
- * mensaje ya armado y, cuando el CRM esté activo, registra el lead en
- * paralelo (ver `SolicitudWizard` y `src/utils/lead-sinks.ts`).
+ * su domicilio y deja nombre, correo y WhatsApp; el envío abre WhatsApp con
+ * el mensaje ya armado y registra el lead en el CRM en segundo plano (ver
+ * `SolicitudWizard` y `src/utils/lead-sinks.ts`).
  *
  * Layout: hero → franja de zonas + WhatsApp → wizard full width (ancho del
  * `Container`, contenido centrado a `max-w-5xl`). El wizard es la tarea
@@ -23,7 +23,7 @@ import { SITE } from "../data/site";
 const title =
   "Solicita tu cobertura de Internet | Playa del Carmen, Tulum y Riviera Maya | Enlaces Playa";
 const description =
-  "Elige tu paquete, ubica tu domicilio y déjanos tu WhatsApp. Verificamos cobertura y viabilidad y te contactamos.";
+  "Elige tu paquete, ubica tu domicilio y déjanos tu correo y WhatsApp. Verificamos cobertura y viabilidad y te contactamos.";
 const keywords =
   "solicitar internet, contratar internet playa del carmen, cobertura internet tulum, internet hogar riviera maya, contratar fibra óptica";
 
@@ -41,8 +41,8 @@ const ZONAS = ["Playa del Carmen", "Tulum", "Puerto Morelos"];
   >
     Solicita tu <span class="text-primary">Internet</span> en tres pasos
     <Fragment slot="description">
-      Elige tu paquete, ubica tu domicilio y déjanos tu WhatsApp. Verificamos
-      cobertura y viabilidad y te contactamos para confirmar.
+      Elige tu paquete, ubica tu domicilio y déjanos tu correo y WhatsApp.
+      Verificamos cobertura y viabilidad y te contactamos para confirmar.
     </Fragment>
   </PageHero>
 

@@ -12,6 +12,7 @@
 import { CRM_ENABLED } from "./crm";
 import {
   TECNOLOGIAS,
+  type PlanCrmKey,
   type PlanTechnology,
 } from "./internet-hogar/plans";
 
@@ -46,6 +47,8 @@ export interface PlanOpcion {
   tecnologiaId: PlanTechnology;
   tecnologiaLabel: string;
   planId: string;
+  /** Key del catálogo comercial que recibe el CRM. */
+  crmKey: PlanCrmKey;
   /** Nombre completo del plan (p. ej. "PLAN POTENCIA"). */
   nombre: string;
   /** Prefijo del plan para el badge (p. ej. "PLAN"). */
@@ -67,6 +70,7 @@ export const PLAN_OPCIONES: PlanOpcion[] = TECNOLOGIAS.flatMap((tecnologia) =>
     tecnologiaId: tecnologia.id,
     tecnologiaLabel: tecnologia.label,
     planId: plan.id,
+    crmKey: plan.crmKey,
     nombre: `${plan.etiqueta} ${plan.nombre}`.trim(),
     etiqueta: plan.etiqueta,
     nombreCorto: plan.nombre,
@@ -108,6 +112,7 @@ export const SOLICITUD_COPY = {
     ciudad: "Ciudad",
     referencias: "Referencias (opcional)",
     nombre: "Nombre completo",
+    correo: "Correo electrónico",
     whatsapp: "WhatsApp",
     plan: "¿Qué paquete quieres?",
   },
@@ -116,9 +121,11 @@ export const SOLICITUD_COPY = {
     colonia: "Ej. Centro",
     referencias: "Entre calles, color de la fachada…",
     nombre: "Tu nombre completo",
+    correo: "tucorreo@dominio.com",
     whatsapp: "984 123 4567",
   },
   helpers: {
+    correo: "Ahí te enviamos la confirmación de tu solicitud.",
     whatsapp: "A este número te escribimos para confirmar.",
     plan: "Precios de pronto pago. Confirmamos la viabilidad en tu domicilio.",
     planSujeto: "Sujeto a cobertura en tu domicilio · puedes cambiarlo después.",
@@ -157,11 +164,9 @@ export const SOLICITUD_COPY = {
   exito: {
     titulo: "¡Tu solicitud está lista!",
     folio: "Folio",
-    folioAyuda:
-      "Envía el mensaje en WhatsApp para completar tu solicitud.",
+    detalle:
+      "Abrimos WhatsApp con tu solicitud. Si no se abrió, usa el botón de abajo.",
     whatsapp: "Abrir WhatsApp",
     otra: "Hacer otra solicitud",
-    whatsappBloqueado:
-      "¿No se abrió WhatsApp? Usa este enlace para enviar tu solicitud.",
   },
 } as const;
