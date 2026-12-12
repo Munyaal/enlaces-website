@@ -15,10 +15,26 @@ import { SITE } from "../site";
 
 export type PlanTechnology = "fibra" | "inalambrico";
 
+/**
+ * Key del catálogo comercial que usa el CRM en el alta de leads.
+ * Es un identificador estable y distinto del `id` interno del plan: la
+ * etiqueta y el nombre visible pueden cambiar sin reescribir la analítica
+ * ni los reportes del CRM.
+ */
+export type PlanCrmKey =
+  | "fibra-conecta"
+  | "fibra-potencia"
+  | "fibra-ultra"
+  | "antena-conecta"
+  | "antena-potencia"
+  | "antena-60";
+
 /** Un plan concreto de una tecnología. */
 export interface HogarPlan {
   /** Identificador estable dentro de su tecnología. */
   id: string;
+  /** Key del catálogo del CRM (`system/lead`), nunca la etiqueta. */
+  crmKey: PlanCrmKey;
   /**
    * Prefijo que acompaña al nombre del plan. Se muestra separado del
    * nombre para poder Loose los rótulos inconsistentes del tarifario
@@ -71,6 +87,7 @@ export const TECNOLOGIAS: PlanTechnologyGroup[] = [
     planes: [
       {
         id: "conecta",
+        crmKey: "fibra-conecta",
         etiqueta: "PLAN",
         nombre: "CONECTA",
         megas: 80,
@@ -80,6 +97,7 @@ export const TECNOLOGIAS: PlanTechnologyGroup[] = [
       },
       {
         id: "potencia",
+        crmKey: "fibra-potencia",
         etiqueta: "PLAN",
         nombre: "POTENCIA",
         megas: 150,
@@ -90,6 +108,7 @@ export const TECNOLOGIAS: PlanTechnologyGroup[] = [
       },
       {
         id: "ultra",
+        crmKey: "fibra-ultra",
         etiqueta: "PLAN",
         nombre: "ULTRA",
         megas: 200,
@@ -107,6 +126,7 @@ export const TECNOLOGIAS: PlanTechnologyGroup[] = [
     planes: [
       {
         id: "conecta-antena",
+        crmKey: "antena-conecta",
         etiqueta: "CONECTA",
         nombre: "ANTENA",
         megas: 30,
@@ -116,6 +136,7 @@ export const TECNOLOGIAS: PlanTechnologyGroup[] = [
       },
       {
         id: "potencia-antena",
+        crmKey: "antena-potencia",
         etiqueta: "POTENCIA",
         nombre: "ANTENA",
         megas: 40,
@@ -126,6 +147,7 @@ export const TECNOLOGIAS: PlanTechnologyGroup[] = [
       },
       {
         id: "antena-60",
+        crmKey: "antena-60",
         etiqueta: "PLAN",
         nombre: "ANTENA 60",
         megas: 60,
