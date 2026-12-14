@@ -17,13 +17,6 @@ interface ImportMetaEnv {
    * comentario de `LEAD_API_KEY` en `src/data/lead.ts`).
    */
   readonly PUBLIC_LEAD_API_KEY?: string;
-
-  /**
-   * Base de la API Enlaces para el alta silenciosa de leads de
-   * `/solicitar-cobertura`. Si falta, `data/crm.ts` usa el default de
-   * cada entorno (localhost en dev, producción en build).
-   */
-  readonly PUBLIC_ENLACES_API_URL?: string;
 }
 
 interface ImportMeta {

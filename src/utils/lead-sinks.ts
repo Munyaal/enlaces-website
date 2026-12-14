@@ -12,7 +12,7 @@
  * tarda o rechaza el lead, no hay reintentos ni mensajes de error: la
  * solicitud por WhatsApp ya quedó en manos del usuario.
  */
-import { CRM, CRM_ENABLED } from "../data/crm";
+import { CRM } from "../data/crm";
 import {
   buildMapLink,
   buildWhatsAppMessage,
@@ -95,8 +95,6 @@ export const openWhatsApp = (lead: Lead): boolean => {
 
 /** Envía el lead al CRM. `true` si responde 2xx dentro del timeout. */
 export const sendToCrm = async (lead: Lead): Promise<boolean> => {
-  if (!CRM_ENABLED) return false;
-
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CRM.timeoutMs);
 

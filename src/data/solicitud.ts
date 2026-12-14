@@ -9,7 +9,6 @@
  * Este módulo es client-safe (no importa `astro:content`): lo consume tanto
  * el frontmatter del componente como el `<script>` del wizard.
  */
-import { CRM_ENABLED } from "./crm";
 import {
   TECNOLOGIAS,
   type PlanCrmKey,
@@ -91,10 +90,8 @@ export const PLANES_POR_TECNOLOGIA = TECNOLOGIAS.map((tecnologia) => ({
   ),
 }));
 
-/** Etiqueta del botón de envío según el estado de la captura. */
-export const SUBMIT_LABEL = CRM_ENABLED
-  ? "Enviar solicitud"
-  : "Solicitar por WhatsApp";
+/** Etiqueta del botón de envío. */
+export const SUBMIT_LABEL = "Enviar solicitud";
 
 /** Copias del wizard. Se referencian desde el script, no se duplican. */
 export const SOLICITUD_COPY = {
